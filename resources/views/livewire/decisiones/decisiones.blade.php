@@ -31,6 +31,19 @@
                 var rejilla = oscuro ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
                 var circular = cfg.tipo === 'doughnut' || cfg.tipo === 'pie';
 
+                // 'marca' = azul marino de la marca (en modo oscuro, un azul claro que sí se ve sobre fondo oscuro).
+                // 'marca-suave' = el mismo tono, más claro (p. ej. el mes en curso, que todavía no termina).
+                var paleta = {
+                    'marca': oscuro ? '#93b4f5' : '#1d3260',
+                    'marca-suave': oscuro ? 'rgba(147,180,245,0.35)' : 'rgba(29,50,96,0.35)'
+                };
+                var color = function(c) {
+                    if (Array.isArray(c)) {
+                        return c.map(color);
+                    }
+                    return paleta[c] || c;
+                };
+
                 var formato = function(n) {
                     n = Number(n);
                     if (cfg.formato === 'dinero') {
@@ -51,13 +64,13 @@
                     var ds = {
                         label: s.nombre,
                         data: s.valores,
-                        backgroundColor: s.color
+                        backgroundColor: color(s.color)
                     };
                     if (cfg.tipo === 'bar') {
                         ds.borderRadius = 4;
                         ds.maxBarThickness = 56;
                     } else if (cfg.tipo === 'line') {
-                        ds.borderColor = s.color;
+                        ds.borderColor = color(s.color);
                         ds.tension = 0.3;
                     } else {
                         ds.borderWidth = 0;
@@ -128,11 +141,15 @@
 
     <x-reportes-titulo :actual="$rep['tab']" />
 
-    {{-- Pregunta que responde el reporte + filtros --}}
+    {{-- Título del reporte + filtros --}}
     <div class="tarjeta mb-6">
-        <div class="mb-3">
+        <div class="mb-3 flex items-center justify-between gap-3">
             <flux:heading size="lg">{{ $rep['titulo'] }}</flux:heading>
-            <flux:text class="text-zinc-500">{{ $rep['pregunta'] }}</flux:text>
+
+            {{-- Aviso de carga mientras se recalcula el reporte (no aparece en cargas rapidísimas) --}}
+            <span wire:loading.delay.flex wire:target="cambiarTab,horizonte,desde,hasta,mesDesde,mesHasta" class="items-center gap-2 text-sm text-zinc-500">
+                <flux:icon.loading class="size-4" /> Actualizando…
+            </span>
         </div>
 
         <div class="grid grid-cols-1 items-end gap-4 sm:grid-cols-4">
@@ -142,6 +159,18 @@
                     <flux:select.option value="30">30 días</flux:select.option>
                     <flux:select.option value="60">60 días</flux:select.option>
                     <flux:select.option value="90">90 días</flux:select.option>
+                </flux:select>
+            @elseif ($rep['tab'] === 'mensual')
+                {{-- Selectores y no <input type="month">: Firefox y Safari no tienen calendario de meses --}}
+                <flux:select wire:model.live="mesDesde" label="Mes de inicio">
+                    @foreach ($opcionesMes as $valor => $texto)
+                        <flux:select.option :value="$valor">{{ $texto }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+                <flux:select wire:model.live="mesHasta" label="Mes final">
+                    @foreach ($opcionesMes as $valor => $texto)
+                        <flux:select.option :value="$valor">{{ $texto }}</flux:select.option>
+                    @endforeach
                 </flux:select>
             @elseif ($usaRango)
                 <flux:input type="date" label="Desde" wire:model.live="desde" />
@@ -158,6 +187,9 @@
             @endcan
         </div>
     </div>
+
+    {{-- Resultados: se atenúan mientras se recalculan, para que se note que el filtro hizo algo --}}
+    <div wire:loading.class="pointer-events-none opacity-50" wire:target="cambiarTab,horizonte,desde,hasta,mesDesde,mesHasta" class="transition-opacity">
 
     {{-- Indicadores --}}
     @if (count($rep['kpis']))
@@ -204,7 +236,7 @@
             <thead>
                 <tr class="border-b border-zinc-200 text-left text-zinc-500 dark:border-zinc-700">
                     @foreach ($rep['columnas'] as $c)
-                        <th class="px-2 py-2 font-medium {{ in_array($c['tipo'], ['num', 'dinero', 'pct']) ? 'text-right' : '' }}">{{ $c['etiqueta'] }}</th>
+                        <th class="px-2 py-2 font-medium {{ in_array($c['tipo'], ['num', 'dinero', 'pct']) ? 'text-right' : '' }} {{ $c['movil'] ?? true ? '' : 'max-sm:hidden' }}">{{ $c['etiqueta'] }}</th>
                     @endforeach
                 </tr>
             </thead>
@@ -213,7 +245,7 @@
                     <tr wire:key="fila-{{ $rep['tab'] }}-{{ $loop->index }}">
                         @foreach ($rep['columnas'] as $c)
                             @php($v = $fila[$c['k']] ?? null)
-                            <td class="px-2 py-2 {{ in_array($c['tipo'], ['num', 'dinero', 'pct']) ? 'text-right tabular-nums' : '' }}">
+                            <td class="px-2 py-2 {{ in_array($c['tipo'], ['num', 'dinero', 'pct']) ? 'text-right tabular-nums' : '' }} {{ $c['movil'] ?? true ? '' : 'max-sm:hidden' }}">
                                 @if ($c['tipo'] === 'badge' && is_array($v))
                                     <flux:badge :color="$v['color']" size="sm">{{ $v['texto'] }}</flux:badge>
                                 @else
@@ -234,4 +266,5 @@
     </div>
 
     <flux:text class="mb-6 text-xs text-zinc-500">{{ $rep['nota'] }}</flux:text>
+    </div>
 </div>

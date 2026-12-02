@@ -16,7 +16,6 @@ use Illuminate\Queue\SerializesModels;
  *   - tipo 'vencida':    la licencia acaba de vencer y se suspendió el acceso.
  *
  * Todos los textos se arman aquí y la plantilla (emails/licencia-alerta.blade.php)
- * solo los dibuja: así el diseño se cambia sin tocar la lógica, y al revés.
  * También hay una versión en texto plano (emails/licencia-alerta-texto.blade.php).
  */
 class LicenciaAlertaMail extends Mailable
@@ -94,7 +93,7 @@ class LicenciaAlertaMail extends Mailable
 
                 // Botón y pie (el botón solo sale si hay un correo de contacto configurado)
                 'textoBoton' => $vencida ? 'Reactivar mi licencia' : 'Contactar a Software4tech',
-                'mailto' => $correo ? 'mailto:' . $correo . '?subject=' . rawurlencode("Licencia {$codigo} de {$empresa}") : null,
+                'mailto' => $correo ? 'mailto:'.$correo.'?subject='.rawurlencode("Licencia {$codigo} de {$empresa}") : null,
                 'contactoCorreo' => $correo,
                 'contactoTelefono' => config('licencias.contacto_telefono'),
                 'contactoWeb' => config('licencias.contacto_web'),

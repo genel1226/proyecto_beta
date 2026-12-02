@@ -6,6 +6,7 @@ use App\Exports\ReportePagosExport;
 use App\Models\Empresa\Empresa;
 use App\Models\Licencias\LicenciaPago;
 use App\Models\Licencias\Licencias as ModelsLicencias;
+use App\Services\PdfEjecutivo;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
@@ -64,15 +65,6 @@ class Reportes extends Component
         ];
     }
 
-    public function getFacturacionPorMesProperty()
-    {
-        return (clone $this->consultaPagos())
-            ->selectRaw("DATE_FORMAT(fecha_pago, '%Y-%m') as mes, SUM(monto) as total, COUNT(*) as cantidad")
-            ->groupBy('mes')
-            ->orderBy('mes')
-            ->get();
-    }
-
     public function getFacturacionPorEmpresaProperty()
     {
         return (clone $this->consultaPagos())
@@ -97,16 +89,6 @@ class Reportes extends Component
             ->groupBy('plans.id', 'plans.nombre')
             ->orderByDesc('total')
             ->get();
-    }
-
-    /**
-     * Conteo de licencias por estado — foto de ahora, no del rango.
-     */
-    public function getLicenciasPorEstadoProperty()
-    {
-        return ModelsLicencias::selectRaw('estado, COUNT(*) as cantidad')
-            ->groupBy('estado')
-            ->pluck('cantidad', 'estado');
     }
 
     public function exportarExcel()
@@ -135,29 +117,13 @@ class Reportes extends Component
             'desde' => $this->desde,
             'hasta' => $this->hasta,
             'kpis' => $this->kpis,
-            'porMes' => $this->facturacionPorMes,
             'porEmpresa' => $this->facturacionPorEmpresa,
             'porPlan' => $this->facturacionPorPlan,
         ]);
 
         $nombre = "reporte-ventas-{$this->desde}-a-{$this->hasta}.pdf";
 
-        // Pdf::download() devuelve una respuesta genérica que Livewire no
-        // reconoce como "archivo para descargar", y termina intentando
-        // meter el binario del PDF en su respuesta JSON normal (de ahí el
-        // error de "Malformed UTF-8 characters"). Guardarlo primero y
-        // usar response()->download() sí genera un BinaryFileResponse,
-        // que es el mismo tipo de respuesta con el que ya funciona el Excel.
-        $carpetaTemporal = storage_path('app/temp');
-
-        if (! is_dir($carpetaTemporal)) {
-            mkdir($carpetaTemporal, recursive: true);
-        }
-
-        $rutaTemporal = $carpetaTemporal.'/'.$nombre;
-        $pdf->save($rutaTemporal);
-
-        return response()->download($rutaTemporal, $nombre)->deleteFileAfterSend();
+        return PdfEjecutivo::descargar($pdf, $nombre);
     }
 
     public function render()

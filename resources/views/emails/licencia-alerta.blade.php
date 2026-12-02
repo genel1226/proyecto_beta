@@ -1,6 +1,4 @@
 @php
-    // El logo viaja DENTRO del correo (adjunto en línea): se ve aunque el cliente de correo no pueda abrir
-    // la dirección del sistema. Si el archivo no está, el correo sale igual, con el nombre en texto.
     $rutaLogo = public_path('img/logo_s4t.png');
     $logoCid = is_file($rutaLogo) ? $message->embed($rutaLogo) : null;
 @endphp

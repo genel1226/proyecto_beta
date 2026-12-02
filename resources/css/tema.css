@@ -107,6 +107,33 @@ body {
     }
 }
 
+/* ---------- Menú lateral: azul marino en TODOS los tamaños ----------
+   Flux no le pone fondo al menú; si el color solo estuviera en escritorio, en móvil el panel quedaría
+   transparente y el texto claro de los ítems no se vería. */
+[data-flux-sidebar] {
+    background: var(--t-menu);
+    border: 0;
+}
+
+/* Móvil: panel deslizable con esquinas redondeadas a la derecha y sombra sobre el contenido */
+@media (max-width: 63.999rem) {
+    [data-flux-sidebar] {
+        border-radius: 0 0.75rem 0.75rem 0;
+        box-shadow: 0 10px 40px rgba(4, 12, 30, 0.45);
+    }
+
+    /* Botón para cerrar el menú: claro sobre el azul marino */
+    [data-flux-sidebar] [data-flux-sidebar-collapse] button,
+    [data-flux-sidebar] [data-flux-sidebar-collapse] svg {
+        color: var(--t-menu-texto);
+    }
+
+    [data-flux-sidebar] [data-flux-sidebar-collapse] button:hover {
+        color: #ffffff;
+        background: var(--t-menu-hover);
+    }
+}
+
 /* ---------- Menú lateral flotante y contenido (solo escritorio) ---------- */
 @media (min-width: 64rem) {
     [data-flux-sidebar] {
@@ -118,8 +145,6 @@ body {
         max-height: calc(100dvh - 1.5rem) !important;
 
         margin: 0.75rem 0 0.75rem 0.75rem;
-        background: var(--t-menu);
-        border: 0;
         border-radius: 0.75rem;
         box-shadow: var(--t-sombra-fuerte);
     }
@@ -219,7 +244,8 @@ body {
 /* ---------- Tarjetas de indicadores ----------
    La tarjeta entera va en el tono suave del color y el ícono en el tono fuerte del mismo color.
    El color significa algo: amarillo = atención, rosa = problema, azul = en proceso, verde = dinero / bien,
-   turquesa = neutro positivo. Sin tono, el indicador va en azul marino (color de la marca). */
+   turquesa = neutro positivo. "neutro" (o sin tono) = azul marino de la marca: es lo normal; ámbar y rosa
+   se reservan para lo que pide atención. */
 .kpi {
     --kpi-a: #d6e1fb;
     --kpi-fuerte: #1e3a8a;
@@ -269,19 +295,41 @@ a.kpi:hover {
 }
 
 .kpi-etiqueta {
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--kpi-etq);
 }
 
+/* La tarjeta es un "container": el número se achica según el ancho real de la tarjeta (no de la pantalla),
+   así un monto largo como "$12,345.00" no se sale cuando hay 5 tarjetas por fila. */
+.kpi {
+    container-type: inline-size;
+}
+
 .kpi-valor {
-    font-size: 1.6rem;
+    font-size: clamp(1.05rem, 9cqi, 1.6rem);
     font-weight: 700;
     line-height: 1.15;
     color: var(--t-texto-fuerte);
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Tarjeta angosta: el ícono se achica para dejarle espacio al número */
+@container (max-width: 15rem) {
+    .kpi-icono {
+        width: 2.1rem;
+        height: 2.1rem;
+    }
+
+    .kpi-icono svg {
+        width: 1.15rem;
+        height: 1.15rem;
+    }
 }
 
 .kpi-nota {

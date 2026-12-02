@@ -24,10 +24,6 @@ use Throwable;
  *   licencias:procesar --solo=alertas        (08:00)
  *       - Correo a los 7 y a 1 día del vencimiento (configurable).
  *
- * Como cada aviso se manda cuando la fecha coincide EXACTAMENTE con "hoy + N",
- * no hace falta una tabla que recuerde qué correos ya salieron. La limitación
- * es que si el cron no corre un día, ese aviso se pierde.
- *
  * Una licencia "vence" cuando su fecha_vencimiento es anterior a hoy: el mismo
  * día del vencimiento todavía está vigente.
  */

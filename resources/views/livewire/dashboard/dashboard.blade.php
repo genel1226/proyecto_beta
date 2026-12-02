@@ -128,11 +128,7 @@
         </script>
     @endassets
 
-    <x-pagina-titulo icono="home" titulo="Dashboard">
-        <flux:text class="text-xs text-zinc-500">
-            Actualizado a las {{ now()->format('H:i') }} · se refresca cada minuto
-        </flux:text>
-    </x-pagina-titulo>
+    <x-pagina-titulo icono="home" titulo="Dashboard" />
 
     @php
         $coloresHex = [
@@ -157,10 +153,10 @@
             Todavía no tienes permisos para ver información en este panel. Pídele a un administrador que te los asigne.
         </flux:text>
     @else
-        {{-- ===== Indicadores: la tarjeta entera en el tono suave, ícono en el color fuerte ===== --}}
+        {{-- ===== Indicadores: azul marino neutro; ámbar y rosa solo para lo que pide atención ===== --}}
         <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             @if ($verLicencias)
-                <a href="{{ route('licencias') }}" wire:navigate class="kpi" data-tono="violeta">
+                <a href="{{ route('licencias') }}" wire:navigate class="kpi" data-tono="neutro">
                     <span class="kpi-icono"><flux:icon.clipboard-document-list class="size-6" /></span>
                     <span class="kpi-texto">
                         <span class="kpi-etiqueta">Licencias activas</span>
@@ -187,7 +183,7 @@
                     </span>
                 </a>
 
-                <a href="{{ route('licencias') }}" wire:navigate class="kpi" data-tono="azul">
+                <a href="{{ route('licencias') }}" wire:navigate class="kpi" data-tono="neutro">
                     <span class="kpi-icono"><flux:icon.ellipsis-horizontal-circle class="size-6" /></span>
                     <span class="kpi-texto">
                         <span class="kpi-etiqueta">En proceso</span>
@@ -198,7 +194,7 @@
             @endif
 
             @if ($verEmpresas)
-                <a href="{{ route('empresas') }}" wire:navigate class="kpi" data-tono="turquesa">
+                <a href="{{ route('empresas') }}" wire:navigate class="kpi" data-tono="neutro">
                     <span class="kpi-icono"><flux:icon.building-office class="size-6" /></span>
                     <span class="kpi-texto">
                         <span class="kpi-etiqueta">Empresas activas</span>
@@ -209,7 +205,7 @@
             @endif
 
             @if ($verMontos)
-                <a href="{{ route('reportes') }}" wire:navigate class="kpi" data-tono="verde">
+                <a href="{{ route('reportes') }}" wire:navigate class="kpi" data-tono="neutro">
                     <span class="kpi-icono"><flux:icon.banknotes class="size-6" /></span>
                     <span class="kpi-texto">
                         <span class="kpi-etiqueta">Facturado este mes</span>
