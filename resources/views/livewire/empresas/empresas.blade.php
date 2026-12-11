@@ -89,7 +89,25 @@
                         <flux:error>{{ $message }}</flux:error>
                     @enderror
                 </div>
+
+                {{-- Empresa corporativa (empresas.is_corp) --}}
+                <div class="sm:col-span-2 rounded-lg border border-zinc-200 dark:border-zinc-700 p-4">
+                    <flux:switch wire:model.live="es_corporativa" label="Empresa corporativa"
+                        description="{{ $empresa_id
+                            ? 'Marca la empresa como corporativa. Los permisos corporativos del administrador del CMMS solo se asignan al crear la empresa.'
+                            : 'Agrupa a otras empresas. Su administrador del CMMS recibe además los permisos corporativos.' }}" />
+                </div>
             </div>
+
+            {{-- Al crear: aviso de lo que se genera en el CMMS (config/cmms.php) --}}
+            @unless ($empresa_id)
+                <flux:callout icon="information-circle" variant="secondary">
+                    <flux:callout.text>
+                        Al guardar se creará también en el CMMS el rol <strong>Admin</strong> de la empresa y su
+                        usuario de soporte con todos los permisos. El usuario y la contraseña se mostrarán al terminar.
+                    </flux:callout.text>
+                </flux:callout>
+            @endunless
 
             <div class="flex items-center">
                 <flux:text class="text-xs">* Campos obligatorios</flux:text>

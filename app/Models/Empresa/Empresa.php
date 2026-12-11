@@ -23,6 +23,7 @@ class Empresa extends Model
         'direccion',
         'pagina_web',
         'trial_ends_at',
+        'is_corp',
     ];
 
     protected $casts = [

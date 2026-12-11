@@ -3,6 +3,7 @@
 namespace App\Livewire\Empresas;
 
 use App\Models\Empresa\Empresa;
+use App\Services\AltaEmpresaCmms;
 use App\Support\Paises;
 use Flux\Flux;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -10,11 +11,13 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
+use Throwable;
 
 class Empresas extends Component
 {
@@ -56,6 +59,12 @@ class Empresas extends Component
     public bool $es_demo = false;
 
     public string $demo_hasta = '';
+
+    /**
+     * Empresa corporativa (empresas.is_corp = '1'). Al crearla, su
+     * administrador del CMMS recibe además los permisos corporativos.
+     */
+    public bool $es_corporativa = false;
 
     /** Empresa que se está por activar o desactivar (modal de confirmación). */
     #[Locked]
@@ -131,6 +140,7 @@ class Empresas extends Component
             'pagina_web' => ['nullable', 'string', 'max:60', 'regex:/^(https?:\/\/)?([\w-]+\.)+[\w-]{2,}(\/\S*)?$/i'],
             'direccion' => ['nullable', 'string', 'max:500'],
             'es_demo' => ['boolean'],
+            'es_corporativa' => ['boolean'],
             'demo_hasta' => [Rule::requiredIf($this->es_demo), 'nullable', 'date'],
         ];
     }
@@ -181,6 +191,7 @@ class Empresas extends Component
             'direccion',
             'es_demo',
             'demo_hasta',
+            'es_corporativa',
         ]);
         $this->resetErrorBag();
     }
@@ -211,6 +222,7 @@ class Empresas extends Component
         $this->direccion = (string) $empresa->direccion;
         $this->es_demo = $empresa->trial_ends_at !== null;
         $this->demo_hasta = $empresa->trial_ends_at?->format('Y-m-d') ?? '';
+        $this->es_corporativa = $empresa->is_corp === '1';
 
         $this->resetErrorBag();
         $this->modal('nueva-empresa')->show();
@@ -298,8 +310,10 @@ class Empresas extends Component
         // Los opcionales vacíos se guardan como NULL, no como texto vacío.
         $datos = array_map(
             fn($valor) => $valor === '' ? null : $valor,
-            Arr::except($validados, ['es_demo', 'demo_hasta'])
+            Arr::except($validados, ['es_demo', 'demo_hasta', 'es_corporativa'])
         );
+
+        $datos['is_corp'] = $validados['es_corporativa'] ? '1' : '0';
 
         if ($editando) {
             $empresa = Empresa::findOrFail($this->empresa_id);
@@ -318,7 +332,9 @@ class Empresas extends Component
             $mensaje = "La empresa {$empresa->cod} se actualizó correctamente.";
         } else {
             try {
-                $empresa = DB::transaction(function () use ($datos, $trial) {
+                // Empresa + alta en el CMMS (rol Admin, usuario de soporte y sus
+                // permisos) en UNA sola transacción: si algo falla, no se guarda nada.
+                $resultado = DB::transaction(function () use ($datos, $trial) {
                     $numero = $this->siguienteNumero(bloquear: true);
 
                     // La columna es char(4): E001 hasta E999.
@@ -326,12 +342,16 @@ class Empresas extends Component
                         return null;
                     }
 
-                    return Empresa::create($datos + [
+                    $empresa = Empresa::create($datos + [
                         'cod' => $this->formatearCodigo($numero),
                         'slug' => $this->slugUnico($datos['nombre_comercial']),
                         'active' => true,
                         'trial_ends_at' => $trial,
                     ]);
+
+                    $acceso = app(AltaEmpresaCmms::class)->ejecutar($empresa);
+
+                    return [$empresa, $acceso];
                 });
             } catch (UniqueConstraintViolationException) {
                 Flux::toast(
@@ -341,9 +361,23 @@ class Empresas extends Component
                 );
 
                 return;
+            } catch (Throwable $e) {
+                Log::error('Alta de empresa en el CMMS: falló y se revirtió todo.', [
+                    'nombre_comercial' => $datos['nombre_comercial'] ?? null,
+                    'error' => $e->getMessage(),
+                    'exception' => $e,
+                ]);
+
+                Flux::toast(
+                    heading: 'No se pudo crear la empresa',
+                    text: 'Falló la creación del rol o del usuario en el CMMS. No se guardó nada. El detalle quedó en el log.',
+                    variant: 'danger',
+                );
+
+                return;
             }
 
-            if (! $empresa) {
+            if (! $resultado) {
                 Flux::toast(
                     heading: 'Límite de códigos alcanzado',
                     text: 'Se llegó a E999, el máximo que admite la columna de código.',
@@ -353,13 +387,17 @@ class Empresas extends Component
                 return;
             }
 
-            $mensaje = "La empresa {$empresa->cod} se creó correctamente.";
+            [$empresa, $acceso] = $resultado;
+
+            $mensaje = "La empresa {$empresa->cod} se creó correctamente. "
+                . "Acceso al CMMS: usuario {$acceso['username']} / contraseña {$acceso['password']}";
         }
 
         $this->modal('nueva-empresa')->close();
         $this->dispatch('empresa-guardada'); // refresca la tabla
 
-        Flux::toast(heading: 'Listo', text: $mensaje, variant: 'success');
+        // 15 s: al crear, el mensaje lleva el usuario y la contraseña del CMMS.
+        Flux::toast(heading: 'Listo', text: $mensaje, variant: 'success', duration: 15000);
 
         $this->nuevo();
     }
