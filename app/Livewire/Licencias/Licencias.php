@@ -108,7 +108,7 @@ class Licencias extends Component
 
     public function mount(): void
     {
-        Gate::authorize('licenses.index');
+        Gate::authorize('beta.licenses.index');
 
         $this->cargarCantidades();
     }
@@ -362,7 +362,7 @@ class Licencias extends Component
     #[On('editar-licencia')]
     public function abrirEdicion(int $id): void
     {
-        if (! $this->autorizar('licenses.edit')) {
+        if (! $this->autorizar('beta.licenses.edit')) {
             return;
         }
 
@@ -388,8 +388,8 @@ class Licencias extends Component
 
         // Lo que el usuario no tiene permiso de ver NO se carga en
         // propiedades públicas (viajaría al navegador aunque no se pinte).
-        $this->descuento = Gate::allows('licenses.descuento.ver') ? (float) $licencia->descuento : 0;
-        $this->observaciones = Gate::allows('licenses.observaciones.ver') ? (string) $licencia->observaciones : '';
+        $this->descuento = Gate::allows('beta.licenses.descuento.ver') ? (float) $licencia->descuento : 0;
+        $this->observaciones = Gate::allows('beta.licenses.observaciones.ver') ? (string) $licencia->observaciones : '';
 
         $this->cargarCantidades($licencia);
 
@@ -405,7 +405,7 @@ class Licencias extends Component
     #[On('ver-pagos-licencia')]
     public function verPagos(int $id): void
     {
-        if (! $this->autorizar('pagos.index')) {
+        if (! $this->autorizar('beta.pagos.index')) {
             return;
         }
 
@@ -581,7 +581,7 @@ class Licencias extends Component
      */
     private function puedeAplicarDescuento(): bool
     {
-        return Gate::allows('licenses.descuento.aplicar') && Gate::allows('licenses.descuento.ver');
+        return Gate::allows('beta.licenses.descuento.aplicar') && Gate::allows('beta.licenses.descuento.ver');
     }
 
     /**
@@ -604,7 +604,7 @@ class Licencias extends Component
     {
         $editando = $this->licencia_id !== null;
 
-        if (! $this->autorizar($editando ? 'licenses.edit' : 'licenses.create')) {
+        if (! $this->autorizar($editando ? 'beta.licenses.edit' : 'beta.licenses.create')) {
             return;
         }
 
@@ -665,7 +665,7 @@ class Licencias extends Component
             ];
 
             // Sin permiso para ver observaciones, tampoco se escriben ni se pisan.
-            if (Gate::allows('licenses.observaciones.ver')) {
+            if (Gate::allows('beta.licenses.observaciones.ver')) {
                 $datos['observaciones'] = $this->observaciones;
             }
 
@@ -737,7 +737,7 @@ class Licencias extends Component
     #[On('confirmar-renovacion')]
     public function confirmarRenovacion(int $id): void
     {
-        if (! $this->autorizar('licenses.renovar')) {
+        if (! $this->autorizar('beta.licenses.renovar')) {
             return;
         }
 
@@ -763,7 +763,7 @@ class Licencias extends Component
             return;
         }
 
-        if (! $this->autorizar('licenses.renovar')) {
+        if (! $this->autorizar('beta.licenses.renovar')) {
             $this->cerrarRenovacion();
 
             return;
@@ -875,7 +875,7 @@ class Licencias extends Component
     #[On('confirmar-activacion')]
     public function confirmarActivacion(int $id): void
     {
-        if (! $this->autorizar('licenses.activar')) {
+        if (! $this->autorizar('beta.licenses.activar')) {
             return;
         }
 
@@ -900,7 +900,7 @@ class Licencias extends Component
             return;
         }
 
-        if (! $this->autorizar('licenses.activar')) {
+        if (! $this->autorizar('beta.licenses.activar')) {
             $this->cerrarActivacion();
 
             return;
@@ -998,7 +998,7 @@ class Licencias extends Component
     #[On('confirmar-baja')]
     public function confirmarBaja(int $id): void
     {
-        if (! $this->autorizar('licenses.baja')) {
+        if (! $this->autorizar('beta.licenses.baja')) {
             return;
         }
 
@@ -1028,7 +1028,7 @@ class Licencias extends Component
 
         // Se vuelve a validar aquí: el permiso pudo cambiar mientras el modal
         // estaba abierto, o alguien pudo llamar este método directamente.
-        if (! $this->autorizar('licenses.baja')) {
+        if (! $this->autorizar('beta.licenses.baja')) {
             $this->cerrarBaja();
 
             return;
@@ -1090,9 +1090,9 @@ class Licencias extends Component
     {
         $tipos = $this->tiposConPrecio();
 
-        $verPrecios = Gate::allows('licenses.precios.ver');
-        $verMonto = Gate::allows('licenses.monto.ver');
-        $verDescuento = Gate::allows('licenses.descuento.ver');
+        $verPrecios = Gate::allows('beta.licenses.precios.ver');
+        $verMonto = Gate::allows('beta.licenses.monto.ver');
+        $verDescuento = Gate::allows('beta.licenses.descuento.ver');
 
         // Vista previa del modal de renovación: período actual y nuevo período.
         $renovacion = null;
@@ -1127,7 +1127,7 @@ class Licencias extends Component
             'verMonto' => $verMonto,
             'verDescuento' => $verDescuento,
             'aplicarDescuento' => $this->puedeAplicarDescuento(),
-            'verObservaciones' => Gate::allows('licenses.observaciones.ver'),
+            'verObservaciones' => Gate::allows('beta.licenses.observaciones.ver'),
             'verResumen' => $verPrecios || $verMonto || $verDescuento,
         ]);
     }

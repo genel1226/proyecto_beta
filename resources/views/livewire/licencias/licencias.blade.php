@@ -2,7 +2,7 @@
     {{-- I have not failed. I've just found 10,000 ways that won't work. - Thomas Edison --}}
 
     <x-pagina-titulo icono="clipboard-document-list" titulo="Licencias">
-        @can('licenses.create')
+        @can('beta.licenses.create')
             <flux:modal.trigger name="nueva-licencia">
                 <flux:button icon="plus" variant="primary" wire:click="nuevo">Nueva licencia</flux:button>
             </flux:modal.trigger>
@@ -21,7 +21,7 @@
             </div>
 
             {{-- Solo aparece editando una licencia ya existente --}}
-            @can('pagos.index')
+            @can('beta.pagos.index')
                 @if ($licencia_id)
                     <flux:button size="sm" variant="ghost" icon="banknotes" wire:click="verPagos({{ $licencia_id }})">
                         Ver historial de pagos
@@ -203,7 +203,7 @@
                         @enderror
                     </flux:field>
 
-                    {{-- Descuento: se ve con licenses.descuento.ver, se edita con licenses.descuento.aplicar --}}
+                    {{-- Descuento: se ve con beta.licenses.descuento.ver, se edita con beta.licenses.descuento.aplicar --}}
                     @if ($verDescuento)
                         <flux:input label="Descuento (USD)" type="number" min="0" step="1"
                             wire:model.live="descuento" wire:blur="validarCampo('descuento')"

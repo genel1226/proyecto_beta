@@ -11,8 +11,8 @@ use Livewire\Component;
 /**
  * Panel de monitoreo. No tiene un permiso propio: cualquier usuario con
  * sesión puede abrirlo, y cada bloque aparece solo si tiene el permiso del
- * módulo que muestra (licenses.index, empresas.index). Todo lo
- * que sea dinero exige además reportes.montos.
+ * módulo que muestra (beta.licenses.index, beta.empresas.index). Todo lo
+ * que sea dinero exige además beta.reportes.montos.
  *
  * Los datos se calculan en render() y se pasan a la vista; no son
  * propiedades públicas, así que nunca viajan al navegador.
@@ -21,9 +21,9 @@ class Dashboard extends Component
 {
     public function render()
     {
-        $verLicencias = Gate::allows('licenses.index');
-        $verEmpresas = Gate::allows('empresas.index');
-        $verMontos = Gate::allows('reportes.montos');
+        $verLicencias = Gate::allows('beta.licenses.index');
+        $verEmpresas = Gate::allows('beta.empresas.index');
+        $verMontos = Gate::allows('beta.reportes.montos');
 
         $estados = $verLicencias ? $this->conteoPorEstado() : [];
         $vencimientos = $verLicencias ? $this->proximosVencimientos() : [];
@@ -169,7 +169,7 @@ class Dashboard extends Component
      * Las 5 empresas que más ingresos han generado (suma histórica de todos sus
      * pagos, de todas sus licencias). 'porcentaje' es su parte del total facturado
      * y 'ancho' el largo de la barra respecto a la primera. Solo se pide con
-     * reportes.montos.
+     * beta.reportes.montos.
      *
      * @return array<int, array{empresa:string, total:float, porcentaje:int, ancho:int}>
      */

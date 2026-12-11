@@ -1,6 +1,6 @@
 <div>
     <x-pagina-titulo icono="rectangle-stack" titulo="Planes">
-        @can('planes.create')
+        @can('beta.planes.create')
             <flux:modal.trigger name="plan-form">
                 <flux:button icon="plus" variant="primary" wire:click="nuevo">Nuevo plan</flux:button>
             </flux:modal.trigger>

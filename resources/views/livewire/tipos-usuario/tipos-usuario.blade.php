@@ -1,6 +1,6 @@
 <div>
     <x-pagina-titulo icono="user-group" titulo="Tipos de usuario">
-        @can('tipos_usuario.create')
+        @can('beta.tipos_usuario.create')
             <flux:modal.trigger name="nuevo-tipo-usuario">
                 <flux:button icon="plus" variant="primary" wire:click="nuevo">Nuevo tipo</flux:button>
             </flux:modal.trigger>

@@ -1,6 +1,6 @@
 <div>
     <x-pagina-titulo icono="shield-check" titulo="Roles">
-        @can('roles.create')
+        @can('beta.roles.create')
             <flux:modal.trigger name="rol-form">
                 <flux:button icon="plus" variant="primary" wire:click="nuevoRol">Nuevo rol</flux:button>
             </flux:modal.trigger>

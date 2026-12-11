@@ -19,16 +19,16 @@
 
 <div class="tarjeta mb-4 !py-3">
     <div class="flex flex-wrap gap-1">
-        @can('reportes.index')
+        @can('beta.reportes.index')
             <flux:button :href="route('reportes')" wire:navigate size="sm" icon="banknotes"
                 :variant="$actual === 'reportes' ? 'primary' : 'ghost'">
                 Ventas y pagos
             </flux:button>
         @endcan
 
-        @can('decisiones.index')
+        @can('beta.decisiones.index')
             @foreach ($tabsDecision as $clave => [$etiqueta, $icono, $soloMontos])
-                @if ($soloMontos && !auth()->user()->can('reportes.montos'))
+                @if ($soloMontos && !auth()->user()->can('beta.reportes.montos'))
                     @continue
                 @endif
 

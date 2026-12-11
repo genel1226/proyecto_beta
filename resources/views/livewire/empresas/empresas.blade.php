@@ -2,7 +2,7 @@
     {{-- Very little is needed to make a happy life. - Marcus Aurelius --}}
 
     <x-pagina-titulo icono="building-office" titulo="Empresas">
-        @can('empresas.create')
+        @can('beta.empresas.create')
             <flux:modal.trigger name="nueva-empresa">
                 <flux:button icon="plus" variant="primary" wire:click="nuevo">Nueva empresa</flux:button>
             </flux:modal.trigger>
@@ -41,7 +41,7 @@
                 <flux:input label="Nombre comercial *" wire:model.live.debounce.500ms="nombre_comercial"
                     wire:blur="validarCampo('nombre_comercial')" placeholder="Nombre con el que se conoce" />
 
-                <flux:input label="NIT *" wire:model.live.debounce.500ms="nit" wire:blur="validarCampo('nit')"
+                <flux:input label="Número de Identificación *" wire:model.live.debounce.500ms="nit" wire:blur="validarCampo('nit')"
                     placeholder="Número de identificación" />
 
                 {{-- País: lista completa con buscador. .live: el botón de guardar
@@ -52,8 +52,9 @@
                         {{-- <flux:select.search class="px-4" placeholder="Buscar país..." /> --}}
                     </x-slot>
 
-                    @foreach ($paises as $nombre)
-                        <flux:select.option value="{{ $nombre }}">{{ $nombre }}</flux:select.option>
+                    {{-- Se guarda el código (CL, PE…), igual que en el CMMS; se muestra el nombre --}}
+                    @foreach ($paises as $codigo => $nombre)
+                        <flux:select.option value="{{ $codigo }}">{{ $nombre }}</flux:select.option>
                     @endforeach
                 </flux:select>
 

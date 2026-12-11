@@ -9,7 +9,7 @@ class Pagos extends Component
 {
     public function mount(): void
     {
-        Gate::authorize('pagos.index');
+        Gate::authorize('beta.pagos.index');
     }
 
     public function render()

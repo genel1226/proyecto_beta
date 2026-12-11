@@ -46,7 +46,7 @@ final class UsuariosTabla extends PowerGridComponent
     public function datasource(): Builder
     {
         // Sin este permiso no se consulta nada (responde 403).
-        Gate::authorize('usuarios.index');
+        Gate::authorize('beta.usuarios.index');
 
         // Solo el personal interno de Software4tech.
         return User::query()->internos();
@@ -141,7 +141,7 @@ final class UsuariosTabla extends PowerGridComponent
     {
         $botones = [];
 
-        if (Gate::allows('usuarios.edit')) {
+        if (Gate::allows('beta.usuarios.edit')) {
             $botones[] = Button::add('edit')
                 ->slot(Blade::render('<flux:icon.pencil-square class="size-4" />'))
                 ->id()
@@ -150,7 +150,7 @@ final class UsuariosTabla extends PowerGridComponent
                 ->dispatch('editar-usuario', ['id' => $row->id]);
         }
 
-        if (Gate::allows('usuarios.permisos')) {
+        if (Gate::allows('beta.usuarios.permisos')) {
             $botones[] = Button::add('permisos')
                 ->slot(Blade::render('<flux:icon.key class="size-4" />'))
                 ->id()
@@ -159,7 +159,7 @@ final class UsuariosTabla extends PowerGridComponent
                 ->dispatch('permisos-usuario', ['id' => $row->id]);
         }
 
-        if (Gate::allows('usuarios.desactivar') && $row->id !== Auth::id()) {
+        if (Gate::allows('beta.usuarios.desactivar') && $row->id !== Auth::id()) {
             $botones[] = (int) $row->active === 1
                 ? Button::add('estado')
                 ->slot(Blade::render('<flux:icon.no-symbol class="size-4" />'))

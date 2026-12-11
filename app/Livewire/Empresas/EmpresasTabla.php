@@ -3,6 +3,7 @@
 namespace App\Livewire\Empresas;
 
 use App\Models\Empresa\Empresa;
+use App\Support\Paises;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Blade;
@@ -58,7 +59,7 @@ final class EmpresasTabla extends PowerGridComponent
     public function datasource(): Builder
     {
         // Sin este permiso no se consulta nada (responde 403).
-        Gate::authorize('empresas.index');
+        Gate::authorize('beta.empresas.index');
 
         return Empresa::query();
     }
@@ -81,6 +82,8 @@ final class EmpresasTabla extends PowerGridComponent
             ->add('telefono')
             ->add('active')
             ->add('pais')
+            // En la base está el código (CL, PE…); en la tabla se muestra el nombre del país.
+            ->add('pais_nombre', fn(Empresa $model) => Paises::nombre($model->pais))
             ->add('direccion')
 
             // Badge de estado: verde si está activa, gris si está inactiva
@@ -176,6 +179,10 @@ final class EmpresasTabla extends PowerGridComponent
             Column::make('Nombre comercial', 'nombre_comercial')
                 ->sortable()
                 ->searchable(),
+            
+            Column::make('País', 'pais_nombre', 'pais')
+                ->sortable()
+                ->searchable(),
 
             Column::make('Razón social', 'razon_social')->searchable()->hidden(),
             Column::make('NIT', 'nit')->searchable()->hidden(),
@@ -230,11 +237,11 @@ final class EmpresasTabla extends PowerGridComponent
         $items = [];
         $id = (int) $row->id;
 
-        if (Gate::allows('empresas.edit')) {
+        if (Gate::allows('beta.empresas.edit')) {
             $items[] = ['wire' => "editarEmpresa({$id})", 'etiqueta' => 'Editar empresa', 'icono' => 'pencil-square', 'clase' => 'btn-ambar'];
         }
 
-        if (Gate::allows('empresas.desactivar')) {
+        if (Gate::allows('beta.empresas.desactivar')) {
             $items[] = $row->active
                 ? ['wire' => "estadoEmpresa({$id})", 'etiqueta' => 'Desactivar empresa', 'icono' => 'no-symbol', 'clase' => 'btn-rojo']
                 : ['wire' => "estadoEmpresa({$id})", 'etiqueta' => 'Reactivar empresa', 'icono' => 'check-circle', 'clase' => 'btn-verde'];

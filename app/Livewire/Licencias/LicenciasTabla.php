@@ -59,7 +59,7 @@ final class LicenciasTabla extends PowerGridComponent
     {
         // Sin este permiso no se consulta nada (responde 403), aunque
         // alguien logre montar el componente por otra vía.
-        Gate::authorize('licenses.index');
+        Gate::authorize('beta.licenses.index');
 
         // with() evita el problema de N+1 consultas: sin esto, por cada
         // fila se dispararía una consulta aparte para traer el nombre
@@ -195,7 +195,7 @@ final class LicenciasTabla extends PowerGridComponent
             Column::make('Fecha vencimiento', 'fecha_vencimiento_formatted', 'fecha_vencimiento')
                 ->sortable(),
 
-            ...$this->cuando(Gate::allows('licenses.monto.ver'), [
+            ...$this->cuando(Gate::allows('beta.licenses.monto.ver'), [
                 Column::make('Monto', 'monto')
                     ->sortable(),
             ]),
@@ -205,7 +205,7 @@ final class LicenciasTabla extends PowerGridComponent
                 ->sortable(),
 
             // Se puede seguir buscando por observaciones aunque la columna no se vea.
-            ...$this->cuando(Gate::allows('licenses.observaciones.ver'), [
+            ...$this->cuando(Gate::allows('beta.licenses.observaciones.ver'), [
                 Column::make('Observaciones', 'observaciones')
                     ->searchable()
                     ->hidden(),
@@ -229,7 +229,7 @@ final class LicenciasTabla extends PowerGridComponent
             Filter::inputText('moneda')->operators(['contains']),
             Filter::inputText('estado')->operators(['contains']),
 
-            ...$this->cuando(Gate::allows('licenses.observaciones.ver'), [
+            ...$this->cuando(Gate::allows('beta.licenses.observaciones.ver'), [
                 Filter::inputText('observaciones')->operators(['contains']),
             ]),
 
@@ -296,19 +296,19 @@ final class LicenciasTabla extends PowerGridComponent
 
         // Ver pagos no depende del estado: hasta una licencia Vencida o
         // Cancelada puede necesitar consultarse su historial.
-        if (Gate::allows('pagos.index')) {
+        if (Gate::allows('beta.pagos.index')) {
             $items[] = ['wire' => "verPagos({$id})", 'etiqueta' => 'Ver historial de pagos', 'icono' => 'banknotes', 'clase' => 'btn-celeste'];
         }
 
-        if (($vigente || $enProceso) && Gate::allows('licenses.edit')) {
+        if (($vigente || $enProceso) && Gate::allows('beta.licenses.edit')) {
             $items[] = ['wire' => "edit({$id})", 'etiqueta' => 'Editar licencia', 'icono' => 'pencil-square', 'clase' => 'btn-ambar'];
         }
 
-        if ($vigente && Gate::allows('licenses.renovar')) {
+        if ($vigente && Gate::allows('beta.licenses.renovar')) {
             $items[] = ['wire' => "renovar({$id})", 'etiqueta' => 'Renovar licencia', 'icono' => 'arrow-path', 'clase' => 'btn-violeta'];
         }
 
-        if (($enProceso || $cancelada) && Gate::allows('licenses.activar')) {
+        if (($enProceso || $cancelada) && Gate::allows('beta.licenses.activar')) {
             $items[] = [
                 'wire' => "activar({$id})",
                 'etiqueta' => $cancelada ? 'Reactivar licencia' : 'Activar licencia',
@@ -317,7 +317,7 @@ final class LicenciasTabla extends PowerGridComponent
             ];
         }
 
-        if (($vigente || $enProceso) && Gate::allows('licenses.baja')) {
+        if (($vigente || $enProceso) && Gate::allows('beta.licenses.baja')) {
             $items[] = ['wire' => "baja({$id})", 'etiqueta' => 'Dar de baja la licencia', 'icono' => 'trash', 'clase' => 'btn-rojo'];
         }
 

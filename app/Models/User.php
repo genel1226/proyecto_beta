@@ -95,6 +95,7 @@ class User extends Authenticatable implements PasskeyUser
             ->where('mr.model_id', $this->id)
             ->where('r.active', 1)
             ->where('p.active', 1)
+            ->where('p.shown_in', Permission::SISTEMA)
             ->whereNull('p.deleted_at')
             ->pluck('p.name');
 
@@ -103,6 +104,7 @@ class User extends Authenticatable implements PasskeyUser
             ->where('mp.model_type', self::PERMISOS_MODEL_TYPE)
             ->where('mp.model_id', $this->id)
             ->where('p.active', 1)
+            ->where('p.shown_in', Permission::SISTEMA)
             ->whereNull('p.deleted_at')
             ->pluck('p.name');
 

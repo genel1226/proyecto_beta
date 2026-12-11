@@ -22,18 +22,18 @@
         'Renovaciones' => $renovaciones === 0 ? 'Ninguna' : 'Renovada ×' . $renovaciones,
     ];
 
-    if (Gate::allows('licenses.monto.ver')) {
+    if (Gate::allows('beta.licenses.monto.ver')) {
         $campos['Moneda'] = $row->moneda ?: '—';
     }
 
-    if (Gate::allows('licenses.descuento.ver')) {
+    if (Gate::allows('beta.licenses.descuento.ver')) {
         $campos['Descuento'] = $row->descuento !== null ? number_format((float) $row->descuento, 2) : '—';
     }
 
     $campos['Registrada el'] = \Illuminate\Support\Carbon::parse($row->created_at)->format('d/m/Y H:i');
 
     $filas = array_chunk($campos, 2, true);
-    $observaciones = Gate::allows('licenses.observaciones.ver') ? ($row->observaciones ?: '—') : null;
+    $observaciones = Gate::allows('beta.licenses.observaciones.ver') ? ($row->observaciones ?: '—') : null;
 @endphp
 
 <div class="detalle-caja">

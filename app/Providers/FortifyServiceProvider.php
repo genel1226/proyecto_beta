@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Models\User;
+use App\Services\RolesUsuario;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -72,6 +73,11 @@ class FortifyServiceProvider extends ServiceProvider
                 $limiter->increment($request);
 
                 throw ValidationException::withMessages(['username' => 'El usuario no existe.']);
+            }
+
+            if((int) $user->empresa_id !== User::EMPRESA_INTERNA || ! RolesUsuario::rolDe($user-> id)){
+                $limiter->increment($request);
+                throw ValidationException::withMessages(['username' => 'El usuario no tiene acceso al sistema.']);
             }
 
             // users.active: 0 = inactivo, 2 = eliminado; 1 = activo (6 y 7 son cuentas especiales).

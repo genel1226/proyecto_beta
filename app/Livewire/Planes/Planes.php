@@ -50,7 +50,7 @@ class Planes extends Component
 
     public function mount(): void
     {
-        Gate::authorize('planes.index');
+        Gate::authorize('beta.planes.index');
     }
 
     public function updated(string $property): void
@@ -131,7 +131,7 @@ class Planes extends Component
     #[On('editar-plan')]
     public function abrirEdicion(int $id): void
     {
-        if (! $this->autorizar('planes.edit')) {
+        if (! $this->autorizar('beta.planes.edit')) {
             return;
         }
 
@@ -154,7 +154,7 @@ class Planes extends Component
     {
         $editando = $this->plan_id !== null;
 
-        if (! $this->autorizar($editando ? 'planes.edit' : 'planes.create')) {
+        if (! $this->autorizar($editando ? 'beta.planes.edit' : 'beta.planes.create')) {
             return;
         }
 
@@ -202,7 +202,7 @@ class Planes extends Component
     #[On('confirmar-eliminar-plan')]
     public function confirmarEliminar(int $id): void
     {
-        if (! $this->autorizar('planes.eliminar')) {
+        if (! $this->autorizar('beta.planes.eliminar')) {
             return;
         }
 
@@ -231,7 +231,7 @@ class Planes extends Component
         }
 
         // Se vuelve a validar: el permiso pudo cambiar con el modal abierto.
-        if (! $this->autorizar('planes.eliminar')) {
+        if (! $this->autorizar('beta.planes.eliminar')) {
             $this->cerrarEliminar();
 
             return;

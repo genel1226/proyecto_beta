@@ -69,7 +69,7 @@ class Empresas extends Component
 
     public function mount(): void
     {
-        Gate::authorize('empresas.index');
+        Gate::authorize('beta.empresas.index');
     }
 
     /**
@@ -126,7 +126,7 @@ class Empresas extends Component
             'nit' => ['required', 'string', 'max:20', Rule::unique('empresas', 'nit')->ignore($this->empresa_id)],
             // 50 = tamaño de la columna. A este correo llegan las alertas de vencimiento.
             'email' => ['required', 'email', 'max:50'],
-            'pais' => ['required', Rule::in(Paises::todos())],
+            'pais' => ['required', Rule::in(Paises::codigos())],
             'telefono' => ['nullable', 'string', 'max:50'],
             'pagina_web' => ['nullable', 'string', 'max:60', 'regex:/^(https?:\/\/)?([\w-]+\.)+[\w-]{2,}(\/\S*)?$/i'],
             'direccion' => ['nullable', 'string', 'max:500'],
@@ -192,7 +192,7 @@ class Empresas extends Component
     #[On('editar-empresa')]
     public function abrirEdicion(int $id): void
     {
-        if (! $this->autorizar('empresas.edit')) {
+        if (! $this->autorizar('beta.empresas.edit')) {
             return;
         }
 
@@ -204,7 +204,8 @@ class Empresas extends Component
         $this->nombre_comercial = (string) $empresa->nombre_comercial;
         $this->nit = (string) $empresa->nit;
         $this->email = (string) $empresa->email;
-        $this->pais = (string) $empresa->pais;
+        // Se guarda el código ISO (CL, PE…); si viene un nombre antiguo, se convierte.
+        $this->pais = Paises::normalizar($empresa->pais);
         $this->telefono = (string) $empresa->telefono;
         $this->pagina_web = (string) $empresa->pagina_web;
         $this->direccion = (string) $empresa->direccion;
@@ -278,7 +279,7 @@ class Empresas extends Component
     {
         $editando = $this->empresa_id !== null;
 
-        if (! $this->autorizar($editando ? 'empresas.edit' : 'empresas.create')) {
+        if (! $this->autorizar($editando ? 'beta.empresas.edit' : 'beta.empresas.create')) {
             return;
         }
 
@@ -370,7 +371,7 @@ class Empresas extends Component
     #[On('confirmar-estado-empresa')]
     public function confirmarEstado(int $id): void
     {
-        if (! $this->autorizar('empresas.desactivar')) {
+        if (! $this->autorizar('beta.empresas.desactivar')) {
             return;
         }
 
@@ -401,7 +402,7 @@ class Empresas extends Component
 
         // Se valida otra vez aquí: el permiso pudo cambiar con el modal
         // abierto, o alguien pudo llamar este método directamente.
-        if (! $this->autorizar('empresas.desactivar')) {
+        if (! $this->autorizar('beta.empresas.desactivar')) {
             $this->cerrarModalEstado();
 
             return;

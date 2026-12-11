@@ -19,7 +19,7 @@
                 @endforeach
             </flux:select>
 
-            @can('reportes.export')
+            @can('beta.reportes.export')
                 <div class="flex gap-2">
                     <flux:button wire:click="exportarExcel" icon="table-cells" variant="primary" class="w-full">
                         Excel
@@ -37,7 +37,7 @@
 
     {{-- Indicadores: azul marino neutro; ámbar solo para lo que pide atención (por vencer) --}}
     <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        @can('reportes.montos')
+        @can('beta.reportes.montos')
             <div class="kpi" data-tono="neutro">
                 <span class="kpi-icono"><flux:icon.banknotes class="size-6" /></span>
                 <span class="kpi-texto">
@@ -81,8 +81,8 @@
     </div>
 
     {{-- La evolución mes a mes vive en "Ingresos por mes"; aquí solo quién y qué se vendió en el rango --}}
-    @can('decisiones.index')
-        @can('reportes.montos')
+    @can('beta.decisiones.index')
+        @can('beta.reportes.montos')
             <a href="{{ route('decisiones', ['tab' => 'mensual']) }}" wire:navigate
                 class="tarjeta mb-6 flex items-center justify-between gap-4 !py-3 text-sm hover:border-zinc-300 dark:hover:border-zinc-600">
                 <span class="flex items-center gap-3">
@@ -105,7 +105,7 @@
                         <span>{{ $fila->nombre_comercial }}</span>
                         <span class="flex gap-3">
                             <span class="text-zinc-500">{{ $fila->cantidad }} pago(s)</span>
-                            @can('reportes.montos')
+                            @can('beta.reportes.montos')
                                 <span class="font-semibold tabular-nums">${{ number_format($fila->total, 2) }}</span>
                             @endcan
                         </span>
@@ -126,7 +126,7 @@
                         <span>{{ $fila->plan }}</span>
                         <span class="flex gap-3">
                             <span class="text-zinc-500">{{ $fila->cantidad }} pago(s)</span>
-                            @can('reportes.montos')
+                            @can('beta.reportes.montos')
                                 <span class="font-semibold tabular-nums">${{ number_format($fila->total, 2) }}</span>
                             @endcan
                         </span>

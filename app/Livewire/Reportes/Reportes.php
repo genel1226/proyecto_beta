@@ -23,7 +23,7 @@ class Reportes extends Component
 
     public function mount(): void
     {
-        Gate::authorize('reportes.index');
+        Gate::authorize('beta.reportes.index');
 
         // Rango por defecto: lo que va del mes actual.
         $this->desde = now()->startOfMonth()->format('Y-m-d');
@@ -93,7 +93,7 @@ class Reportes extends Component
 
     public function exportarExcel()
     {
-        if (! Gate::allows('reportes.export')) {
+        if (! Gate::allows('beta.reportes.export')) {
             return;
         }
 
@@ -109,7 +109,7 @@ class Reportes extends Component
 
     public function exportarPdf()
     {
-        if (! Gate::allows('reportes.export')) {
+        if (! Gate::allows('beta.reportes.export')) {
             return;
         }
 

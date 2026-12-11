@@ -51,7 +51,7 @@ class TiposUsuario extends Component
 
     public function mount(): void
     {
-        Gate::authorize('tipos_usuario.index');
+        Gate::authorize('beta.tipos_usuario.index');
     }
 
     /**
@@ -161,7 +161,7 @@ class TiposUsuario extends Component
     #[On('editar-tipo-usuario')]
     public function abrirEdicion(int $id): void
     {
-        if (! $this->autorizar('tipos_usuario.edit')) {
+        if (! $this->autorizar('beta.tipos_usuario.edit')) {
             return;
         }
 
@@ -180,7 +180,7 @@ class TiposUsuario extends Component
     {
         $editando = $this->tipo_id !== null;
 
-        if (! $this->autorizar($editando ? 'tipos_usuario.edit' : 'tipos_usuario.create')) {
+        if (! $this->autorizar($editando ? 'beta.tipos_usuario.edit' : 'beta.tipos_usuario.create')) {
             return;
         }
 
@@ -248,7 +248,7 @@ class TiposUsuario extends Component
     #[On('confirmar-estado-tipo-usuario')]
     public function confirmarEstado(int $id): void
     {
-        if (! $this->autorizar('tipos_usuario.desactivar')) {
+        if (! $this->autorizar('beta.tipos_usuario.desactivar')) {
             return;
         }
 
@@ -280,7 +280,7 @@ class TiposUsuario extends Component
 
         // Se valida otra vez aquí: el permiso pudo cambiar con el modal
         // abierto, o alguien pudo llamar este método directamente.
-        if (! $this->autorizar('tipos_usuario.desactivar')) {
+        if (! $this->autorizar('beta.tipos_usuario.desactivar')) {
             $this->cerrarModalEstado();
 
             return;

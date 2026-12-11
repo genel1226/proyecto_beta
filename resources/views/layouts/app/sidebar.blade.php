@@ -33,21 +33,21 @@
                 {{ __('Dashboard') }}
             </flux:sidebar.item>
 
-            @can('licenses.index')
+            @can('beta.licenses.index')
                 <flux:sidebar.item icon="clipboard-document-list" :href="route('licencias')"
                     :current="request()->routeIs('licencias')" wire:navigate>
                     {{ __('Licencias') }}
                 </flux:sidebar.item>
             @endcan
 
-            @can('empresas.index')
+            @can('beta.empresas.index')
                 <flux:sidebar.item icon="building-office" :href="route('empresas')" :current="request()->routeIs('empresas')"
                     wire:navigate>
                     {{ __('Empresas') }}
                 </flux:sidebar.item>
             @endcan
 
-            @can('pagos.index')
+            @can('beta.pagos.index')
                 <flux:sidebar.item icon="banknotes" :href="route('pagos')" :current="request()->routeIs('pagos')"
                     wire:navigate>
                     {{ __('Pagos') }}
@@ -56,12 +56,12 @@
 
             {{-- Reportes: una sola entrada. Abre "Ventas y pagos" o, si solo tiene el otro permiso, "Toma de
                  decisiones". Dentro de la pantalla hay un selector entre las dos (x-reportes-titulo). --}}
-            @can('reportes.index')
+            @can('beta.reportes.index')
                 <flux:sidebar.item icon="chart-bar" :href="route('reportes')"
                     :current="request()->routeIs('reportes', 'decisiones')" wire:navigate>
                     {{ __('Reportes') }}
                 </flux:sidebar.item>
-            @elsecan('decisiones.index')
+            @elsecan('beta.decisiones.index')
                 <flux:sidebar.item icon="chart-bar" :href="route('decisiones')"
                     :current="request()->routeIs('reportes', 'decisiones')" wire:navigate>
                     {{ __('Reportes') }}
@@ -69,32 +69,32 @@
             @endcan
 
             {{-- Administración: solo aparece si el usuario puede ver al menos una de sus opciones --}}
-            @canany(['tipos_usuario.index', 'planes.index', 'usuarios.index', 'roles.index'])
+            @canany(['beta.tipos_usuario.index', 'beta.planes.index', 'beta.usuarios.index', 'beta.roles.index'])
                 <div class="menu-seccion menu-seccion-2">Administración</div>
                 <div class="menu-separador"></div>
 
-                @can('tipos_usuario.index')
+                @can('beta.tipos_usuario.index')
                     <flux:sidebar.item icon="user-group" :href="route('tipos-usuario')"
                         :current="request()->routeIs('tipos-usuario')" wire:navigate>
                         {{ __('Tipos de usuario') }}
                     </flux:sidebar.item>
                 @endcan
 
-                @can('planes.index')
+                @can('beta.planes.index')
                     <flux:sidebar.item icon="rectangle-stack" :href="route('planes')"
                         :current="request()->routeIs('planes')" wire:navigate>
                         {{ __('Planes') }}
                     </flux:sidebar.item>
                 @endcan
 
-                @can('usuarios.index')
+                @can('beta.usuarios.index')
                     <flux:sidebar.item icon="users" :href="route('usuarios')" :current="request()->routeIs('usuarios')"
                         wire:navigate>
                         {{ __('Usuarios') }}
                     </flux:sidebar.item>
                 @endcan
 
-                @can('roles.index')
+                @can('beta.roles.index')
                     <flux:sidebar.item icon="shield-check" :href="route('roles')" :current="request()->routeIs('roles')"
                         wire:navigate>
                         {{ __('Roles') }}

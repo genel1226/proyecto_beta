@@ -1,6 +1,6 @@
 <div>
     <x-pagina-titulo icono="users" titulo="Usuarios">
-        @can('usuarios.create')
+        @can('beta.usuarios.create')
             <flux:modal.trigger name="usuario-form">
                 <flux:button icon="plus" variant="primary" wire:click="nuevo">Nuevo usuario</flux:button>
             </flux:modal.trigger>

@@ -43,7 +43,7 @@ class Roles extends Component
 
     public function mount(): void
     {
-        Gate::authorize('roles.index');
+        Gate::authorize('beta.roles.index');
 
         $primero = Rol::internos()->orderBy('id')->value('id');
         $this->rol_id = $primero ? (int) $primero : null;
@@ -62,13 +62,13 @@ class Roles extends Component
     }
 
     /**
-     * Se puede editar si el usuario tiene roles.edit y el rol no es el del sistema.
+     * Se puede editar si el usuario tiene beta.roles.edit y el rol no es el del sistema.
      * Se vuelve a comprobar en cada acción: los switches se pueden manipular desde
      * el navegador aunque estén bloqueados en pantalla.
      */
     private function puedeEditar(?Rol $rol): bool
     {
-        return $rol !== null && ! $rol->esDelSistema() && Gate::allows('roles.edit');
+        return $rol !== null && ! $rol->esDelSistema() && Gate::allows('beta.roles.edit');
     }
 
     private function cargarActivos(): void
@@ -298,7 +298,7 @@ class Roles extends Component
     {
         $editando = $this->form_id !== null;
 
-        if (! Gate::allows($editando ? 'roles.edit' : 'roles.create')) {
+        if (! Gate::allows($editando ? 'beta.roles.edit' : 'beta.roles.create')) {
             $this->avisarSinPermiso();
 
             return;

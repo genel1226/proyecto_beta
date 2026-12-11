@@ -10,7 +10,7 @@ use Maatwebsite\Excel\Concerns\WithTitle;
 /**
  * Exporta la pestaña de "Decisiones" que el usuario tiene abierta. Recibe
  * encabezados y filas ya armados (sin las columnas de dinero si el usuario
- * no tiene reportes.montos), así que sirve para los 7 reportes.
+ * no tiene beta.reportes.montos), así que sirve para los 7 reportes.
  */
 class DecisionesExport implements FromArray, WithHeadings, WithTitle, ShouldAutoSize
 {

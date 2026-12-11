@@ -38,7 +38,7 @@ final class PlanesTabla extends PowerGridComponent
 
     public function datasource(): Builder
     {
-        Gate::authorize('planes.index');
+        Gate::authorize('beta.planes.index');
 
         return Plan::query()->withCount('licencias');
     }
@@ -119,7 +119,7 @@ final class PlanesTabla extends PowerGridComponent
     {
         $botones = [];
 
-        if (Gate::allows('planes.edit')) {
+        if (Gate::allows('beta.planes.edit')) {
             $botones[] = Button::add('edit')
                 ->slot(Blade::render('<flux:icon.pencil-square class="size-4" />'))
                 ->id()
@@ -128,7 +128,7 @@ final class PlanesTabla extends PowerGridComponent
                 ->dispatch('editar-plan', ['id' => $row->id]);
         }
 
-        if (Gate::allows('planes.eliminar') && (int) $row->licencias_count === 0) {
+        if (Gate::allows('beta.planes.eliminar') && (int) $row->licencias_count === 0) {
             $botones[] = Button::add('eliminar')
                 ->slot(Blade::render('<flux:icon.trash class="size-4" />'))
                 ->id()

@@ -69,7 +69,7 @@ class Usuarios extends Component
 
     public function mount(): void
     {
-        Gate::authorize('usuarios.index');
+        Gate::authorize('beta.usuarios.index');
     }
 
     // =====================================================================
@@ -167,7 +167,7 @@ class Usuarios extends Component
     #[On('editar-usuario')]
     public function abrirEdicion(int $id): void
     {
-        if (! $this->autorizar('usuarios.edit')) {
+        if (! $this->autorizar('beta.usuarios.edit')) {
             return;
         }
 
@@ -188,7 +188,7 @@ class Usuarios extends Component
     {
         $editando = $this->usuario_id !== null;
 
-        if (! $this->autorizar($editando ? 'usuarios.edit' : 'usuarios.create')) {
+        if (! $this->autorizar($editando ? 'beta.usuarios.edit' : 'beta.usuarios.create')) {
             return;
         }
 
@@ -301,7 +301,7 @@ class Usuarios extends Component
     #[On('confirmar-estado-usuario')]
     public function confirmarEstado(int $id): void
     {
-        if (! $this->autorizar('usuarios.desactivar')) {
+        if (! $this->autorizar('beta.usuarios.desactivar')) {
             return;
         }
 
@@ -328,7 +328,7 @@ class Usuarios extends Component
 
         // Se vuelve a validar aquí: el permiso pudo cambiar con el modal abierto,
         // o alguien pudo llamar este método directamente.
-        if (! $this->autorizar('usuarios.desactivar')) {
+        if (! $this->autorizar('beta.usuarios.desactivar')) {
             $this->cerrarModalEstado();
 
             return;
@@ -394,7 +394,7 @@ class Usuarios extends Component
     #[On('permisos-usuario')]
     public function abrirPermisos(int $id): void
     {
-        if (! $this->autorizar('usuarios.permisos')) {
+        if (! $this->autorizar('beta.usuarios.permisos')) {
             return;
         }
 
@@ -463,7 +463,7 @@ class Usuarios extends Component
         $permisoId = (int) $key;
 
         if (
-            $key === null || ! $usuarioId || ! Gate::allows('usuarios.permisos')
+            $key === null || ! $usuarioId || ! Gate::allows('beta.usuarios.permisos')
             || ! $this->esPermisoValido($permisoId)
             || in_array($permisoId, $this->idsDelRol($usuarioId), true)
         ) {
@@ -497,7 +497,7 @@ class Usuarios extends Component
         $usuarioId = $this->permisos_usuario_id;
 
         if (
-            ! $usuarioId || ! $this->autorizar('usuarios.permisos')
+            ! $usuarioId || ! $this->autorizar('beta.usuarios.permisos')
             || ! Permission::modulos()->whereKey($moduloId)->exists()
         ) {
             return;

@@ -3,223 +3,111 @@
 namespace App\Support;
 
 /**
- * Lista de países para el selector de Empresas.
+ * Países para el selector de Empresas.
  *
- * Son los 193 estados miembros de la ONU más Vaticano, Palestina, Taiwán y
- * Kosovo (197 en total), en español y en orden alfabético. Es el texto que
- * se guarda en la columna `empresas.pais` (varchar 45).
+ * La llave es el código ISO 3166-1 alfa-2 (dos letras), que es lo que se
+ * guarda en `empresas.pais`, igual que en el CMMS (cmms_test): CL, CO, BO…
+ * El valor es el nombre en español, que es lo que se muestra en pantalla.
  *
- * Si algún cliente es de un territorio que no está aquí (por ejemplo
- * Puerto Rico), basta con agregar una línea a la lista.
+ * Para agregar un país basta con sumar una línea 'XX' => 'Nombre'.
  */
 class Paises
 {
-    /** @var array<int, string> */
+    /** @var array<string, string> código ISO => nombre (ordenados por nombre) */
     private const LISTA = [
-        'Afganistán',
-        'Albania',
-        'Alemania',
-        'Andorra',
-        'Angola',
-        'Antigua y Barbuda',
-        'Arabia Saudita',
-        'Argelia',
-        'Argentina',
-        'Armenia',
-        'Australia',
-        'Austria',
-        'Azerbaiyán',
-        'Bahamas',
-        'Bangladés',
-        'Barbados',
-        'Baréin',
-        'Bélgica',
-        'Belice',
-        'Benín',
-        'Bielorrusia',
-        'Bolivia',
-        'Bosnia y Herzegovina',
-        'Botsuana',
-        'Brasil',
-        'Brunéi',
-        'Bulgaria',
-        'Burkina Faso',
-        'Burundi',
-        'Bután',
-        'Cabo Verde',
-        'Camboya',
-        'Camerún',
-        'Canadá',
-        'Catar',
-        'Chad',
-        'Chile',
-        'China',
-        'Chipre',
-        'Colombia',
-        'Comoras',
-        'Corea del Norte',
-        'Corea del Sur',
-        'Costa de Marfil',
-        'Costa Rica',
-        'Croacia',
-        'Cuba',
-        'Dinamarca',
-        'Dominica',
-        'Ecuador',
-        'Egipto',
-        'El Salvador',
-        'Emiratos Árabes Unidos',
-        'Eritrea',
-        'Eslovaquia',
-        'Eslovenia',
-        'España',
-        'Estados Unidos',
-        'Estonia',
-        'Esuatini',
-        'Etiopía',
-        'Filipinas',
-        'Finlandia',
-        'Fiyi',
-        'Francia',
-        'Gabón',
-        'Gambia',
-        'Georgia',
-        'Ghana',
-        'Granada',
-        'Grecia',
-        'Guatemala',
-        'Guinea',
-        'Guinea Ecuatorial',
-        'Guinea-Bisáu',
-        'Guyana',
-        'Haití',
-        'Honduras',
-        'Hungría',
-        'India',
-        'Indonesia',
-        'Irak',
-        'Irán',
-        'Irlanda',
-        'Islandia',
-        'Islas Marshall',
-        'Islas Salomón',
-        'Israel',
-        'Italia',
-        'Jamaica',
-        'Japón',
-        'Jordania',
-        'Kazajistán',
-        'Kenia',
-        'Kirguistán',
-        'Kiribati',
-        'Kosovo',
-        'Kuwait',
-        'Laos',
-        'Lesoto',
-        'Letonia',
-        'Líbano',
-        'Liberia',
-        'Libia',
-        'Liechtenstein',
-        'Lituania',
-        'Luxemburgo',
-        'Macedonia del Norte',
-        'Madagascar',
-        'Malasia',
-        'Malaui',
-        'Maldivas',
-        'Malí',
-        'Malta',
-        'Marruecos',
-        'Mauricio',
-        'Mauritania',
-        'México',
-        'Micronesia',
-        'Moldavia',
-        'Mónaco',
-        'Mongolia',
-        'Montenegro',
-        'Mozambique',
-        'Myanmar (Birmania)',
-        'Namibia',
-        'Nauru',
-        'Nepal',
-        'Nicaragua',
-        'Níger',
-        'Nigeria',
-        'Noruega',
-        'Nueva Zelanda',
-        'Omán',
-        'Países Bajos',
-        'Pakistán',
-        'Palaos',
-        'Palestina',
-        'Panamá',
-        'Papúa Nueva Guinea',
-        'Paraguay',
-        'Perú',
-        'Polonia',
-        'Portugal',
-        'Reino Unido',
-        'República Centroafricana',
-        'República Checa',
-        'República del Congo',
-        'República Democrática del Congo',
-        'República Dominicana',
-        'Ruanda',
-        'Rumanía',
-        'Rusia',
-        'Samoa',
-        'San Cristóbal y Nieves',
-        'San Marino',
-        'San Vicente y las Granadinas',
-        'Santa Lucía',
-        'Santo Tomé y Príncipe',
-        'Senegal',
-        'Serbia',
-        'Seychelles',
-        'Sierra Leona',
-        'Singapur',
-        'Siria',
-        'Somalia',
-        'Sri Lanka',
-        'Sudáfrica',
-        'Sudán',
-        'Sudán del Sur',
-        'Suecia',
-        'Suiza',
-        'Surinam',
-        'Tailandia',
-        'Taiwán',
-        'Tanzania',
-        'Tayikistán',
-        'Timor Oriental',
-        'Togo',
-        'Tonga',
-        'Trinidad y Tobago',
-        'Túnez',
-        'Turkmenistán',
-        'Turquía',
-        'Tuvalu',
-        'Ucrania',
-        'Uganda',
-        'Uruguay',
-        'Uzbekistán',
-        'Vanuatu',
-        'Vaticano',
-        'Venezuela',
-        'Vietnam',
-        'Yemen',
-        'Yibuti',
-        'Zambia',
-        'Zimbabue',
+        'AG' => 'Antigua y Barbuda',
+        'AR' => 'Argentina',
+        'BS' => 'Bahamas',
+        'BB' => 'Barbados',
+        'BZ' => 'Belice',
+        'BO' => 'Bolivia',
+        'BR' => 'Brasil',
+        'CA' => 'Canadá',
+        'CL' => 'Chile',
+        'CO' => 'Colombia',
+        'CR' => 'Costa Rica',
+        'CU' => 'Cuba',
+        'DM' => 'Dominica',
+        'EC' => 'Ecuador',
+        'SV' => 'El Salvador',
+        'ES' => 'España',
+        'US' => 'Estados Unidos',
+        'GD' => 'Granada',
+        'GT' => 'Guatemala',
+        'GY' => 'Guyana',
+        'HT' => 'Haití',
+        'HN' => 'Honduras',
+        'JM' => 'Jamaica',
+        'MX' => 'México',
+        'NI' => 'Nicaragua',
+        'PA' => 'Panamá',
+        'PY' => 'Paraguay',
+        'PE' => 'Perú',
+        'DO' => 'República Dominicana',
+        'KN' => 'San Cristóbal y Nieves',
+        'VC' => 'San Vicente y las Granadinas',
+        'LC' => 'Santa Lucía',
+        'SR' => 'Surinam',
+        'TT' => 'Trinidad y Tobago',
+        'UY' => 'Uruguay',
+        'VE' => 'Venezuela',
     ];
 
     /**
-     * @return array<int, string>
+     * Todos los países, código => nombre (para el select).
+     *
+     * @return array<string, string>
      */
     public static function todos(): array
     {
         return self::LISTA;
+    }
+
+    /**
+     * Solo los códigos válidos (para la validación Rule::in).
+     *
+     * @return array<int, string>
+     */
+    public static function codigos(): array
+    {
+        return array_keys(self::LISTA);
+    }
+
+    /**
+     * Nombre del país para mostrar en tablas y reportes.
+     * Si el valor guardado no es un código conocido (datos antiguos escritos
+     * a mano, por ejemplo "Afganistán"), se muestra tal cual; vacío => '—'.
+     */
+    public static function nombre(?string $codigo): string
+    {
+        $codigo = trim((string) $codigo);
+
+        if ($codigo === '') {
+            return '—';
+        }
+
+        return self::LISTA[strtoupper($codigo)] ?? $codigo;
+    }
+
+    /**
+     * Convierte lo guardado en la base a un código válido para el formulario:
+     * acepta el código ('cl' o 'CL') o el nombre ('Chile'). Si no lo reconoce,
+     * devuelve '' para que el usuario elija un país de la lista.
+     */
+    public static function normalizar(?string $valor): string
+    {
+        $valor = trim((string) $valor);
+
+        if ($valor === '') {
+            return '';
+        }
+
+        if (isset(self::LISTA[strtoupper($valor)])) {
+            return strtoupper($valor);
+        }
+
+        $codigo = array_search(mb_strtolower($valor), array_map('mb_strtolower', self::LISTA), true);
+
+        return $codigo === false ? '' : (string) $codigo;
     }
 }

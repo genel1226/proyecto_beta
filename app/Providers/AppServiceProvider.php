@@ -55,9 +55,9 @@ class AppServiceProvider extends ServiceProvider
      * Un solo punto de chequeo para todos los permisos del sistema.
      *
      * Con esto funcionan, sin definir cada habilidad a mano:
-     *   - @can('licenses.create') en las vistas Blade
-     *   - Gate::allows('licenses.baja') / Gate::authorize(...) en el código
-     *   - ->middleware('can:licenses.index') en las rutas
+     *   - @can('beta.licenses.create') en las vistas Blade
+     *   - Gate::allows('beta.licenses.baja') / Gate::authorize(...) en el código
+     *   - ->middleware('can:beta.licenses.index') en las rutas
      *
      * Devuelve true si el usuario tiene el permiso; si no, devuelve null
      * (no false) para que Laravel siga con su flujo normal y las demás

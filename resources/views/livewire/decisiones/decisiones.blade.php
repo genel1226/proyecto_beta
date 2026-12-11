@@ -179,7 +179,7 @@
                 <flux:text class="text-zinc-500 sm:col-span-2">Foto de hoy: no depende de fechas.</flux:text>
             @endif
 
-            @can('reportes.export')
+            @can('beta.reportes.export')
                 <div class="flex gap-2 sm:col-start-4">
                     <flux:button wire:click="exportarExcel" icon="table-cells" variant="primary" class="w-full">Excel</flux:button>
                     <flux:button wire:click="exportarPdf" icon="document-arrow-down" variant="filled" class="w-full">PDF</flux:button>

@@ -44,7 +44,7 @@ final class TiposUsuarioTabla extends PowerGridComponent
     public function datasource(): Builder
     {
         // Sin este permiso no se consulta nada (responde 403).
-        Gate::authorize('tipos_usuario.index');
+        Gate::authorize('beta.tipos_usuario.index');
 
         return TipoUsuario::query();
     }
@@ -128,7 +128,7 @@ final class TiposUsuarioTabla extends PowerGridComponent
     {
         $botones = [];
 
-        if (Gate::allows('tipos_usuario.edit')) {
+        if (Gate::allows('beta.tipos_usuario.edit')) {
             $botones[] = Button::add('edit')
                 ->slot(Blade::render('<flux:icon.pencil-square class="size-4" />'))
                 ->id()
@@ -137,7 +137,7 @@ final class TiposUsuarioTabla extends PowerGridComponent
                 ->dispatch('editar-tipo-usuario', ['id' => $row->id]);
         }
 
-        if (Gate::allows('tipos_usuario.desactivar')) {
+        if (Gate::allows('beta.tipos_usuario.desactivar')) {
             $botones[] = $row->activo
                 ? Button::add('estado')
                 ->slot(Blade::render('<flux:icon.no-symbol class="size-4" />'))

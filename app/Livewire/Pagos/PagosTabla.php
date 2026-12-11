@@ -35,7 +35,7 @@ final class PagosTabla extends PowerGridComponent
 
     public function datasource(): Builder
     {
-        Gate::authorize('pagos.index');
+        Gate::authorize('beta.pagos.index');
 
         // with(): evita N+1 (licencia -> empresa, licencia -> plan, quien registró).
         return LicenciaPago::query()->with(['licencia.empresa', 'licencia.plan', 'registradoPor']);
@@ -97,8 +97,8 @@ final class PagosTabla extends PowerGridComponent
             Column::make('Tipo', 'tipo_badge'),
 
             // El monto es un dato delicado: solo lo ve quien tiene el permiso de montos de reportes
-            // (el Auditor, por ejemplo, ve los pagos pero no cuánto fueron).
-            ...(Gate::allows('reportes.montos')
+            // (un rol con beta.pagos.index pero sin beta.reportes.montos ve los pagos pero no cuánto fueron).
+            ...(Gate::allows('beta.reportes.montos')
                 ? [Column::make('Monto', 'monto')->sortable()]
                 : []),
 

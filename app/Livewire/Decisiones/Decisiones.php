@@ -5,6 +5,7 @@ namespace App\Livewire\Decisiones;
 use App\Exports\DecisionesExport;
 use App\Models\Licencias\Licencias;
 use App\Services\PdfEjecutivo;
+use App\Support\Paises;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
@@ -58,7 +59,7 @@ class Decisiones extends Component
 
     public function mount(): void
     {
-        Gate::authorize('decisiones.index');
+        Gate::authorize('beta.decisiones.index');
 
         $this->desde = now()->startOfMonth()->subMonths(5)->format('Y-m-d');
         $this->hasta = now()->format('Y-m-d');
@@ -90,10 +91,10 @@ class Decisiones extends Component
         }
     }
 
-    /** Pestañas visibles para este usuario (las de dinero exigen reportes.montos). */
+    /** Pestañas visibles para este usuario (las de dinero exigen beta.reportes.montos). */
     private function tabsPermitidos(): array
     {
-        $montos = Gate::allows('reportes.montos');
+        $montos = Gate::allows('beta.reportes.montos');
 
         return array_filter(self::TABS, fn ($t) => ! $t[2] || $montos);
     }
@@ -180,7 +181,7 @@ class Decisiones extends Component
     {
         $tabs = $this->tabsPermitidos();
         $tab = array_key_exists($this->tab, $tabs) ? $this->tab : array_key_first($tabs);
-        $m = Gate::allows('reportes.montos');
+        $m = Gate::allows('beta.reportes.montos');
         [$d, $h] = $this->rango();
 
         $rep = match ($tab) {
@@ -189,7 +190,7 @@ class Decisiones extends Component
             'mensual' => $this->repMensual(),
         };
 
-        // Lo que es dinero se quita por completo si no tiene reportes.montos.
+        // Lo que es dinero se quita por completo si no tiene beta.reportes.montos.
         if (! $m) {
             $rep['kpis'] = array_values(array_filter($rep['kpis'], fn ($k) => ! $k['dinero']));
             $rep['columnas'] = array_values(array_filter($rep['columnas'], fn ($c) => ! $c['dinero']));
@@ -290,7 +291,7 @@ class Decisiones extends Component
 
             $filas[] = [
                 'empresa' => $l->empresa?->nombre_comercial ?? '—',
-                'pais' => $l->empresa?->pais ?: '—',
+                'pais' => Paises::nombre($l->empresa?->pais),
                 'codigo' => (string) $l->codigo_licencia,
                 'plan' => $l->plan?->nombre ?? '—',
                 'vence' => $l->fecha_vencimiento->format('d/m/Y'),
@@ -441,7 +442,7 @@ class Decisiones extends Component
     }
 
     // =====================================================================
-    // 3. Ingresos por mes (solo con reportes.montos)
+    // 3. Ingresos por mes (solo con beta.reportes.montos)
     // =====================================================================
 
     /**
@@ -604,7 +605,7 @@ class Decisiones extends Component
 
     public function exportarExcel()
     {
-        if (! Gate::allows('reportes.export')) {
+        if (! Gate::allows('beta.reportes.export')) {
             return;
         }
 
@@ -616,7 +617,7 @@ class Decisiones extends Component
 
     public function exportarPdf()
     {
-        if (! Gate::allows('reportes.export')) {
+        if (! Gate::allows('beta.reportes.export')) {
             return;
         }
 

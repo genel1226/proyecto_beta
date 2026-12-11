@@ -14,10 +14,9 @@
 
     $campos = [
         'Razón social' => $row->razon_social ?: '—',
-        'NIT' => $row->nit ?: '—',
+        'Número de Identificación' => $row->nit ?: '—',
         'Correo' => $row->email ?: '—',
         'Teléfono' => $row->telefono ?: '—',
-        'País' => $row->pais ?: '—',
         'Página web' => $web,
         'Último pago' => $ultimoPago ? \Illuminate\Support\Carbon::parse($ultimoPago)->format('d/m/Y') : '—',
         'Registrada el' => $row->created_at
