@@ -12,12 +12,8 @@
             <flux:input type="date" label="Desde" wire:model.live="desde" />
             <flux:input type="date" label="Hasta" wire:model.live="hasta" />
 
-            <flux:select wire:model.live="empresa_id" label="Empresa" placeholder="Todas las empresas">
-                <flux:select.option value="">Todas las empresas</flux:select.option>
-                @foreach ($empresas as $empresa)
-                    <flux:select.option value="{{ $empresa->id }}">{{ $empresa->razon_social }}</flux:select.option>
-                @endforeach
-            </flux:select>
+            <x-select-buscador wire:model.live="empresa_id" label="Empresa" buscar-placeholder="Buscar empresa..."
+                :opciones="[['value' => null, 'label' => 'Todas las empresas'], ...$empresas->map(fn($e) => ['value' => $e->id, 'label' => $e->razon_social])->all()]" />
 
             @can('beta.reportes.export')
                 <div class="flex gap-2">

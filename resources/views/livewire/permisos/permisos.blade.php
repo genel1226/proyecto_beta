@@ -7,12 +7,9 @@
     </div>
 
     <div class="mx-3 mb-6 border border-zinc-200 dark:border-zinc-700 rounded-lg p-4">
-        <flux:select wire:model.live="usuario_id" label="Usuario a gestionar" placeholder="Selecciona un usuario...">
-            @foreach ($usuarios as $usuario)
-                <flux:select.option value="{{ $usuario->id }}">{{ $usuario->name }} ({{ $usuario->email }})
-                </flux:select.option>
-            @endforeach
-        </flux:select>
+        <x-select-buscador wire:model.live="usuario_id" label="Usuario a gestionar"
+            placeholder="Selecciona un usuario..." buscar-placeholder="Buscar usuario..."
+            :opciones="$usuarios->map(fn($u) => ['value' => $u->id, 'label' => $u->name . ' (' . $u->email . ')'])->all()" />
 
         @if ($esUsuarioActual)
             <flux:text class="text-amber-600 dark:text-amber-400 text-xs mt-2">

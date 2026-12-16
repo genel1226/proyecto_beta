@@ -29,12 +29,9 @@
                     wire:blur="validarCampo('email')" placeholder="usuario@software4tech.com"
                     description="Con este correo inicia sesión." />
 
-                <flux:select wire:model.live="rol_id" wire:blur="validarCampo('rol_id')" label="Rol *"
-                    placeholder="Selecciona un rol..." :disabled="$esPropio">
-                    @foreach ($roles as $r)
-                        <flux:select.option value="{{ $r->id }}">{{ $r->name }}</flux:select.option>
-                    @endforeach
-                </flux:select>
+                <x-select-buscador wire:model.live="rol_id" label="Rol *" placeholder="Selecciona un rol..."
+                    buscar-placeholder="Buscar rol..." :disabled="$esPropio"
+                    :opciones="$roles->map(fn($r) => ['value' => (string) $r->id, 'label' => $r->name])->all()" />
 
                 <flux:input label="Cargo" wire:model.live.debounce.500ms="cargo" wire:blur="validarCampo('cargo')"
                     placeholder="Opcional" />

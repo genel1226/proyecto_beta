@@ -16,6 +16,7 @@ class LicenciaPago extends Model
         'licencia_id',
         'fecha_pago',
         'monto',
+        'implementacion',
         'fecha_vencimiento_anterior',
         'fecha_vencimiento_nueva',
         'registrado_por',
@@ -26,6 +27,7 @@ class LicenciaPago extends Model
         'fecha_vencimiento_anterior' => 'date',
         'fecha_vencimiento_nueva' => 'date',
         'monto' => 'decimal:2',
+        'implementacion' => 'decimal:2',
     ];
 
     protected static function booted(): void

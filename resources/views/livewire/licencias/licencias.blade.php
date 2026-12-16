@@ -49,20 +49,15 @@
                     </div>
 
                     <div class="grid grid-cols-2 gap-4">
-                        <flux:select wire:model.live="empresa_id" wire:blur="validarCampo('empresa_id')" label="Empresa"
-                            :disabled="(bool) $licencia_id">
-                            <flux:select.option value="">Selecciona una empresa...</flux:select.option>
-                            @foreach ($empresas as $empresa)
-                                <flux:select.option value="{{ $empresa->id }}">{{ $empresa->razon_social }}
-                                </flux:select.option>
-                            @endforeach
-                        </flux:select>
+                        {{-- Solo empresas en demo o sin licencia (Licencias::opcionesEmpresas) --}}
+                        <x-select-buscador wire:model.live="empresa_id" label="Empresa"
+                            placeholder="Selecciona una empresa..." buscar-placeholder="Buscar empresa..."
+                            vacio="No hay empresas en demo ni sin licencia" :opciones="$opcionesEmpresas"
+                            :disabled="(bool) $licencia_id" />
 
-                        <flux:select wire:model.live="periodicidad" label="Periodo"
-                            wire:blur="validarCampo('periodicidad')" placeholder="Selecciona un periodo...">
-                            <flux:select.option value="M">Mensual</flux:select.option>
-                            <flux:select.option value="A">Anual</flux:select.option>
-                        </flux:select>
+                        <x-select-buscador wire:model.live="periodicidad" label="Periodo"
+                            placeholder="Selecciona un periodo..." :buscar="false"
+                            :opciones="[['value' => 'M', 'label' => 'Mensual'], ['value' => 'A', 'label' => 'Anual']]" />
                     </div>
 
                     <div class="grid grid-cols-2 gap-4">
@@ -78,9 +73,11 @@
                     {{-- Plan: control segmentado, no un dropdown --}}
                     <flux:field>
                         <flux:label>Plan</flux:label>
-                        <flux:radio.group wire:model.live="plan_id" variant="segmented" class="w-full">
+                        {{-- h-auto!: el segmentado de Flux tiene alto fijo (h-10); así crece cuando
+                             un plan muestra 3 líneas (nombre, mínimo de usuarios y precio) --}}
+                        <flux:radio.group wire:model.live="plan_id" variant="segmented" class="w-full h-auto!">
                             @foreach ($planes as $plan)
-                                <flux:radio value="{{ $plan->id }}" class="flex-1">
+                                <flux:radio value="{{ $plan->id }}" class="flex-1 py-1.5">
                                     <div class="text-center">
                                         <div class="font-semibold">{{ $plan->nombre }}</div>
                                         @if ((int) $plan->cantidad_min > 1)
@@ -203,6 +200,30 @@
                         @enderror
                     </flux:field>
 
+                    {{-- Implementación: se ve con beta.licenses.precios.ver; se bloquea después del primer pago --}}
+                    @if ($verPrecios)
+                        <div class="space-y-4 rounded-lg border border-zinc-200 dark:border-zinc-700 p-4">
+                            <flux:switch wire:model.live="implementacion" label="Implementación"
+                                :disabled="$implementacionBloqueada"
+                                description="Costo aparte por la puesta en marcha (configuración, carga de datos, capacitación)." />
+
+                            @if ($implementacion)
+                                <flux:input label="Precio de implementación (USD)" type="number" min="0"
+                                    step="0.01" wire:model.live.debounce.500ms="implementacion_monto"
+                                    wire:blur="validarCampo('implementacion_monto')" :disabled="$implementacionBloqueada" />
+
+                                <flux:checkbox wire:model.live="implementacion_unica" label="Cobro una sola vez"
+                                    :disabled="$implementacionBloqueada"
+                                    description="Marcado: solo se cobra en el primer pago. Sin marcar: se cobra en cada pago (también en las renovaciones)." />
+                            @endif
+
+                            @if ($implementacionBloqueada)
+                                <flux:text class="text-xs">La implementación ya no se puede cambiar: la licencia ya
+                                    tuvo su primer pago.</flux:text>
+                            @endif
+                        </div>
+                    @endif
+
                     {{-- Descuento: se ve con beta.licenses.descuento.ver, se edita con beta.licenses.descuento.aplicar --}}
                     @if ($verDescuento)
                         <flux:input label="Descuento (USD)" type="number" min="0" step="1"
@@ -245,6 +266,19 @@
                             @endforeach
                         @endif
 
+                        @if ($verPrecios && $calculo['implementacion'] > 0)
+                            <div class="flex justify-between text-sm text-zinc-600 dark:text-zinc-400 py-1">
+                                <span>Implementación
+                                    <span class="text-xs font-semibold text-blue-600 dark:text-blue-400">
+                                        {{ $calculo['implementacion_unica'] ? '(una vez)' : '(cada pago)' }}
+                                    </span>
+                                </span>
+                                <span class="tabular-nums text-zinc-900 dark:text-zinc-100">
+                                    ${{ number_format($calculo['implementacion'], 2) }}
+                                </span>
+                            </div>
+                        @endif
+
                         @if ($verDescuento)
                             <div class="flex justify-between text-sm text-zinc-600 dark:text-zinc-400 py-1">
                                 <span>Descuento</span>
@@ -263,13 +297,22 @@
                                 <div
                                     class="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 mb-1">
                                     <flux:icon.lock-closed class="size-3" />
-                                    MONTO TOTAL
+                                    MONTO TOTAL{{ $calculo['implementacion'] > 0 && $calculo['implementacion_unica'] ? ' (PRIMER PAGO)' : '' }}
                                 </div>
                                 <div
                                     class="text-3xl font-extrabold tabular-nums text-emerald-700 dark:text-emerald-400">
                                     ${{ number_format($calculo['total'], 2) }}
                                 </div>
-                                <div class="text-xs text-zinc-500 mt-1">plan + usuarios − descuento.
+                                <div class="text-xs text-zinc-500 mt-1">
+                                    @if ($calculo['implementacion'] > 0)
+                                        plan + usuarios + implementación − descuento.
+                                        @if ($calculo['implementacion_unica'])
+                                            <br>Renovaciones: <strong>${{ number_format($calculo['monto_periodo'], 2) }}</strong>
+                                            (sin implementación).
+                                        @endif
+                                    @else
+                                        plan + usuarios − descuento.
+                                    @endif
                                 </div>
                             </div>
                         @endif
@@ -445,6 +488,10 @@
                     <div class="flex justify-between"><span class="text-zinc-500">Período</span><span
                             class="font-medium tabular-nums">{{ $recibo['fecha_inicio'] }} →
                             {{ $recibo['fecha_fin'] }}</span></div>
+                    @if (($recibo['implementacion'] ?? 0) > 0)
+                        <div class="flex justify-between"><span class="text-zinc-500">Incluye implementación</span><span
+                                class="font-medium tabular-nums">${{ number_format($recibo['implementacion'], 2) }}</span></div>
+                    @endif
                 </div>
 
                 <flux:button variant="primary" class="w-full" wire:click="cerrarRecibo">Listo</flux:button>

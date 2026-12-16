@@ -1,12 +1,16 @@
 -- =====================================================================
 --  Convivencia de proyecto_beta con la base cmms_test
 --  Generado: 2026-12-08 (a partir de la estructura actual de proyecto_beta_v5.1)
+--  Actualizado: 2026-12-14 (implementación en licencias y licencia_pagos)
 --
 --  Crea en cmms_test:
 --    · 3 columnas nuevas en users (doble factor de Fortify)
 --    · 10 tablas: 4 del módulo de licencias + 6 de soporte de Laravel
 --    · 2 vistas del módulo de licencias
---    · (opcional) la tabla beta_migrations con las 18 migraciones de beta
+--    · (opcional) la tabla beta_migrations con las 20 migraciones de beta
+--
+--  ¿La base YA tenía la convivencia (script del 2026-12-08)? No ejecutes
+--  todo: usa solo la sección 8 (actualización incremental).
 --
 --  Criterios:
 --    · Collation utf8mb4_0900_ai_ci (la de cmms_test), no la unicode_ci de beta.
@@ -82,8 +86,10 @@ CREATE TABLE cmms_test.licencias (
     `fecha_inicio` DATE NOT NULL,
     `fecha_vencimiento` DATE NOT NULL,
     `periodicidad` CHAR(1) NOT NULL DEFAULT 'M' COMMENT 'M=Mensual, A=Anual, P=Personalizada',
-    `monto` DECIMAL(12, 2) NOT NULL COMMENT 'plan.monto + suma(licencia_detalle_usuarios) - descuento',
+    `monto` DECIMAL(12, 2) NOT NULL COMMENT 'Monto por periodo: plan.monto + suma(licencia_detalle_usuarios) + implementacion (si no es unica) - descuento',
     `descuento` DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
+    `implementacion` DECIMAL(12, 2) NOT NULL DEFAULT 0.00 COMMENT 'Costo de implementación en USD (0 = sin implementación)',
+    `implementacion_unica` TINYINT(1) NOT NULL DEFAULT 1 COMMENT '1 = se cobra solo en el primer pago; 0 = se cobra en cada pago (incluida en monto)',
     `moneda` VARCHAR(5) NOT NULL DEFAULT 'USD',
     `estado` CHAR(1) NOT NULL DEFAULT 'V' COMMENT 'V=Vigente, X=Por vencer, N=Vencida, P=En proceso, C=Cancelada',
     `vendedor_id` INT UNSIGNED DEFAULT NULL COMMENT 'FK a users, quien registro la venta',
@@ -125,8 +131,9 @@ CREATE TABLE cmms_test.licencia_pagos (
     `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
     `licencia_id` INT UNSIGNED NOT NULL,
     `fecha_pago` DATETIME NOT NULL,
-    `monto` DECIMAL(12, 2) NOT NULL,
-    `fecha_vencimiento_anterior` DATE DEFAULT NULL,
+    `monto` DECIMAL(12, 2) NOT NULL COMMENT 'Total cobrado: periodo + implementacion',
+    `implementacion` DECIMAL(12, 2) NOT NULL DEFAULT 0.00 COMMENT 'Parte del monto que es implementación en USD (0 = no incluye)',
+    `fecha_vencimiento_anterior` DATE DEFAULT NULL COMMENT 'NULL = pago de venta / activación; con fecha = renovación',
     `fecha_vencimiento_nueva` DATE NOT NULL,
     `registrado_por` INT UNSIGNED DEFAULT NULL COMMENT 'FK a users',
     `created_at` TIMESTAMP NULL DEFAULT NULL,
@@ -245,7 +252,7 @@ CREATE TABLE cmms_test.password_reset_tokens (
 -- ---------------------------------------------------------------------
 -- 5) (OPCIONAL) Tabla de migraciones propia de beta
 --    Requiere en beta: config/database.php -> 'migrations' => ['table' => 'beta_migrations', ...]
---    Registra las 18 migraciones como ya ejecutadas, para que `php artisan migrate`
+--    Registra las 20 migraciones como ya ejecutadas, para que `php artisan migrate`
 --    no intente crear tablas que ya existen en cmms_test.
 -- ---------------------------------------------------------------------
 CREATE TABLE cmms_test.beta_migrations (
@@ -328,6 +335,14 @@ VALUES (
     (
         '2025_09_22_091200_create_vistas_licencias',
         1
+    ),
+    (
+        '2026_12_14_100000_add_implementacion_to_licencias_table',
+        1
+    ),
+    (
+        '2026_12_14_110000_add_implementacion_to_licencia_pagos_table',
+        1
     );
 
 -- ---------------------------------------------------------------------
@@ -369,6 +384,19 @@ WHERE
     AND column_name LIKE 'two\_factor\_%';
 -- 3 filas
 
+SELECT table_name, column_name, column_type, column_default
+FROM information_schema.columns
+WHERE
+    table_schema = 'cmms_test'
+    AND (
+        (table_name = 'licencias' AND column_name IN ('implementacion', 'implementacion_unica'))
+        OR (table_name = 'licencia_pagos' AND column_name = 'implementacion')
+    );
+-- 3 filas
+
+SELECT COUNT(*) AS migraciones_beta FROM cmms_test.beta_migrations;
+-- 20
+
 -- ---------------------------------------------------------------------
 -- 7) REVERSIÓN (solo si hiciera falta; está comentada a propósito)
 -- ---------------------------------------------------------------------
@@ -389,3 +417,60 @@ WHERE
 --     DROP COLUMN two_factor_secret,
 --     DROP COLUMN two_factor_recovery_codes,
 --     DROP COLUMN two_factor_confirmed_at;
+
+-- =====================================================================
+-- 8) ACTUALIZACIÓN INCREMENTAL (2026-12-14)
+--    Solo para una base que YA tenía la convivencia del 2026-12-08.
+--    MySQL no admite ADD COLUMN IF NOT EXISTS: primero revisa qué falta.
+-- =====================================================================
+
+-- 8.1) ¿Qué ya existe? (columnas: 0..3 · migraciones: 0..2)
+SELECT table_name, column_name
+FROM information_schema.columns
+WHERE
+    table_schema = 'cmms_test'
+    AND (
+        (table_name = 'licencias' AND column_name IN ('implementacion', 'implementacion_unica'))
+        OR (table_name = 'licencia_pagos' AND column_name = 'implementacion')
+    );
+
+SELECT migration
+FROM cmms_test.beta_migrations
+WHERE migration LIKE '2026\_12\_14\_%';
+
+-- 8.2) Implementación en licencias (omitir si 8.1 ya la muestra)
+ALTER TABLE cmms_test.licencias
+    ADD COLUMN `implementacion` DECIMAL(12, 2) NOT NULL DEFAULT 0.00
+        COMMENT 'Costo de implementación en USD (0 = sin implementación)' AFTER `descuento`,
+    ADD COLUMN `implementacion_unica` TINYINT(1) NOT NULL DEFAULT 1
+        COMMENT '1 = se cobra solo en el primer pago; 0 = se cobra en cada pago (incluida en monto)' AFTER `implementacion`;
+
+-- 8.3) Implementación en licencia_pagos (omitir si 8.1 ya la muestra)
+ALTER TABLE cmms_test.licencia_pagos
+    ADD COLUMN `implementacion` DECIMAL(12, 2) NOT NULL DEFAULT 0.00
+        COMMENT 'Parte del monto que es implementación en USD (0 = no incluye)' AFTER `monto`;
+
+-- 8.4) Comentarios actualizados (no cambian datos ni tipos; se puede repetir)
+ALTER TABLE cmms_test.licencias
+    MODIFY `monto` DECIMAL(12, 2) NOT NULL
+        COMMENT 'Monto por periodo: plan.monto + suma(licencia_detalle_usuarios) + implementacion (si no es unica) - descuento';
+
+ALTER TABLE cmms_test.licencia_pagos
+    MODIFY `monto` DECIMAL(12, 2) NOT NULL COMMENT 'Total cobrado: periodo + implementacion',
+    MODIFY `fecha_vencimiento_anterior` DATE DEFAULT NULL
+        COMMENT 'NULL = pago de venta / activación; con fecha = renovación';
+
+-- 8.5) Registrar las migraciones en beta (se puede repetir: no duplica)
+INSERT INTO cmms_test.beta_migrations (`migration`, `batch`)
+SELECT m.migration, (SELECT COALESCE(MAX(batch), 0) + 1 FROM cmms_test.beta_migrations)
+FROM (
+    SELECT '2026_12_14_100000_add_implementacion_to_licencias_table' AS migration
+    UNION ALL
+    SELECT '2026_12_14_110000_add_implementacion_to_licencia_pagos_table'
+) m
+WHERE m.migration COLLATE utf8mb4_0900_ai_ci NOT IN (SELECT migration FROM cmms_test.beta_migrations);
+
+-- 8.6) Reversión de esta sección (comentada a propósito)
+-- ALTER TABLE cmms_test.licencia_pagos DROP COLUMN implementacion;
+-- ALTER TABLE cmms_test.licencias DROP COLUMN implementacion_unica, DROP COLUMN implementacion;
+-- DELETE FROM cmms_test.beta_migrations WHERE migration LIKE '2026\_12\_14\_%';

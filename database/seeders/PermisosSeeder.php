@@ -104,7 +104,9 @@ class PermisosSeeder extends Seeder
             'en' => 'PAYMENT MANAGEMENT',
             'permisos' => [
                 ['beta.pagos.index', '1', 'Ver el historial de pagos', 'View the payments history'],
-                ['beta.pagos.create', '2', 'Registrar pagos', 'Register payments'],
+                ['beta.pagos.create', '2', 'Registrar pagos (renueva la licencia)', 'Register payments (renews the license)'],
+                ['beta.pagos.edit', '2', 'Corregir la fecha de un pago', 'Fix the date of a payment'],
+                ['beta.pagos.eliminar', '2', 'Anular la última renovación de una licencia', 'Void the last renewal of a license'],
             ],
         ],
 

@@ -154,24 +154,15 @@
 
         <div class="grid grid-cols-1 items-end gap-4 sm:grid-cols-4">
             @if ($rep['tab'] === 'riesgo')
-                <flux:select wire:model.live="horizonte" label="Mirar hacia adelante">
-                    <flux:select.option value="15">15 días</flux:select.option>
-                    <flux:select.option value="30">30 días</flux:select.option>
-                    <flux:select.option value="60">60 días</flux:select.option>
-                    <flux:select.option value="90">90 días</flux:select.option>
-                </flux:select>
+                <x-select-buscador wire:model.live="horizonte" label="Mirar hacia adelante" :buscar="false"
+                    :opciones="collect([15, 30, 60, 90])->map(fn($d) => ['value' => $d, 'label' => $d . ' días'])->all()" />
             @elseif ($rep['tab'] === 'mensual')
                 {{-- Selectores y no <input type="month">: Firefox y Safari no tienen calendario de meses --}}
-                <flux:select wire:model.live="mesDesde" label="Mes de inicio">
-                    @foreach ($opcionesMes as $valor => $texto)
-                        <flux:select.option :value="$valor">{{ $texto }}</flux:select.option>
-                    @endforeach
-                </flux:select>
-                <flux:select wire:model.live="mesHasta" label="Mes final">
-                    @foreach ($opcionesMes as $valor => $texto)
-                        <flux:select.option :value="$valor">{{ $texto }}</flux:select.option>
-                    @endforeach
-                </flux:select>
+                @php($meses = collect($opcionesMes)->map(fn($texto, $valor) => ['value' => $valor, 'label' => $texto])->values()->all())
+                <x-select-buscador wire:model.live="mesDesde" label="Mes de inicio" buscar-placeholder="Buscar mes..."
+                    :opciones="$meses" />
+                <x-select-buscador wire:model.live="mesHasta" label="Mes final" buscar-placeholder="Buscar mes..."
+                    :opciones="$meses" />
             @elseif ($usaRango)
                 <flux:input type="date" label="Desde" wire:model.live="desde" />
                 <flux:input type="date" label="Hasta" wire:model.live="hasta" />

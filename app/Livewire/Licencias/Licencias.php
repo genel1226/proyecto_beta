@@ -12,6 +12,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -50,6 +51,19 @@ class Licencias extends Component
     public $descuento = 0;
 
     public string $observaciones = '';
+
+    /**
+     * Implementación (costo aparte por la puesta en marcha).
+     *   $implementacion        switch: la licencia tiene implementación.
+     *   $implementacion_monto  precio en USD (sin tipo por la misma razón que $descuento).
+     *   $implementacion_unica  marcado: se cobra solo en el primer pago;
+     *                          sin marcar: se cobra en cada pago (va sumada en el monto).
+     */
+    public bool $implementacion = false;
+
+    public $implementacion_monto = '';
+
+    public bool $implementacion_unica = true;
 
     public string $codigo_actual = '';
 
@@ -134,6 +148,7 @@ class Licencias extends Component
                 : ['required', 'date', 'after_or_equal:' . $this->minEndDate],
             'periodicidad' => ['required', 'in:M,A,P'],
             'descuento' => ['nullable', 'numeric', 'min:0'],
+            'implementacion_monto' => [Rule::requiredIf($this->implementacion), 'nullable', 'numeric', 'min:0.01'],
         ];
 
         if (! $editando) {
@@ -163,6 +178,9 @@ class Licencias extends Component
         return [
             'start_date.after_or_equal' => 'La fecha de inicio no puede ser anterior a hoy.',
             'end_date.after_or_equal' => "El vencimiento debe ser al menos {$minimo} después del inicio ({$this->fechaMinima()}).",
+            'implementacion_monto.required' => 'Indica el precio de la implementación.',
+            'implementacion_monto.numeric' => 'Escribe un monto válido.',
+            'implementacion_monto.min' => 'El precio de la implementación debe ser mayor a 0.',
         ];
     }
 
@@ -255,6 +273,20 @@ class Licencias extends Component
     }
 
     /**
+     * Al apagar el switch de implementación se limpia el precio y su error;
+     * al encenderlo, el check de "cobro una sola vez" arranca marcado.
+     */
+    public function updatedImplementacion(bool $valor): void
+    {
+        if (! $valor) {
+            $this->implementacion_monto = '';
+            $this->resetValidation('implementacion_monto');
+        } else {
+            $this->implementacion_unica = true;
+        }
+    }
+
+    /**
      * Mínimo de usuarios que exige el plan elegido (plans.cantidad_min).
      * 0 = el plan no exige mínimo.
      */
@@ -320,7 +352,12 @@ class Licencias extends Component
         $usuariosOk = ! in_array($estadoRelevante, ['V', 'X'], true)
             || array_sum($this->cantidades) >= $this->minimoRequerido();
 
-        return $basicosCompletos && $usuariosOk && $this->getErrorBag()->isEmpty();
+        // Con el switch de implementación encendido, el precio es obligatorio.
+        $implementacionOk = ! $this->implementacion
+            || ! $this->puedeEditarImplementacion()
+            || (float) $this->implementacion_monto > 0;
+
+        return $basicosCompletos && $usuariosOk && $implementacionOk && $this->getErrorBag()->isEmpty();
     }
 
     /**
@@ -348,7 +385,7 @@ class Licencias extends Component
      */
     public function nuevo(): void
     {
-        $this->reset(['licencia_id', 'codigo_actual', 'empresa_id', 'plan_id', 'estado_inicial', 'start_date', 'end_date', 'periodicidad', 'descuento', 'observaciones']);
+        $this->reset(['licencia_id', 'codigo_actual', 'empresa_id', 'plan_id', 'estado_inicial', 'start_date', 'end_date', 'periodicidad', 'descuento', 'observaciones', 'implementacion', 'implementacion_monto', 'implementacion_unica']);
         $this->cargarCantidades();
         $this->resetErrorBag();
     }
@@ -390,6 +427,13 @@ class Licencias extends Component
         // propiedades públicas (viajaría al navegador aunque no se pinte).
         $this->descuento = Gate::allows('beta.licenses.descuento.ver') ? (float) $licencia->descuento : 0;
         $this->observaciones = Gate::allows('beta.licenses.observaciones.ver') ? (string) $licencia->observaciones : '';
+
+        // La implementación se ve con el permiso de precios (igual que plan y usuarios).
+        if (Gate::allows('beta.licenses.precios.ver')) {
+            $this->implementacion = (float) $licencia->implementacion > 0;
+            $this->implementacion_monto = $this->implementacion ? (float) $licencia->implementacion : '';
+            $this->implementacion_unica = (bool) $licencia->implementacion_unica;
+        }
 
         $this->cargarCantidades($licencia);
 
@@ -439,9 +483,14 @@ class Licencias extends Component
      */
     private function registrarPagoInicial(ModelsLicencias $licencia, string $tipo): void
     {
+        // Primer pago: el monto del período + la implementación de cobro único.
+        $monto = $licencia->montoPrimerPago();
+
         $licencia->pagos()->create([
             'fecha_pago' => now(),
-            'monto' => $licencia->monto,
+            'monto' => $monto,
+            // Parte del monto que es implementación (en el primer pago siempre va, sea única o no).
+            'implementacion' => (float) $licencia->implementacion,
             'fecha_vencimiento_anterior' => null,
             'fecha_vencimiento_nueva' => $licencia->fecha_vencimiento,
             'registrado_por' => Auth::id(),
@@ -451,7 +500,9 @@ class Licencias extends Component
             'codigo' => $licencia->codigo_licencia,
             'empresa' => $licencia->empresa?->nombre_comercial ?? '—',
             'tipo' => $tipo,
-            'monto' => (float) $licencia->monto,
+            'monto' => $monto,
+            'implementacion' => (float) $licencia->implementacion,
+            'implementacion_unica' => (bool) $licencia->implementacion_unica,
             'fecha_inicio' => $licencia->fecha_inicio->format('d/m/Y'),
             'fecha_fin' => $licencia->fecha_vencimiento->format('d/m/Y'),
         ];
@@ -552,7 +603,13 @@ class Licencias extends Component
      * Único lugar donde se calcula el monto. La vista solo lo muestra.
      *
      * @param  array<int, array{id:int, codigo:string, nombre:string, precio:float, cantidad:int}>  $tipos
-     * @return array{plan_nombre:?string, plan_monto:float, subtotal_usuarios:float, descuento:float, total:float, cantidad_total:int, minimo_usuarios:int, faltan:int}
+     *   monto_periodo  lo que se cobra en cada período (se guarda en licencias.monto y
+     *                  es lo que cobra cada renovación): plan + usuarios − descuento,
+     *                  + implementación solo si NO es de cobro único.
+     *   total          lo que se cobra en el PRIMER pago: monto_periodo + implementación
+     *                  de cobro único (si la tiene).
+     *
+     * @return array{plan_nombre:?string, plan_monto:float, subtotal_usuarios:float, descuento:float, implementacion:float, implementacion_unica:bool, monto_periodo:float, total:float, cantidad_total:int, minimo_usuarios:int, faltan:int}
      */
     private function calcular(array $tipos): array
     {
@@ -562,17 +619,114 @@ class Licencias extends Component
         $descuento = $this->descuentoEfectivo();
         $cantidadTotal = (int) collect($tipos)->sum('cantidad');
         $minimo = max((int) ($plan->cantidad_min ?? 0), 0);
+        [$implementacion, $unica] = $this->implementacionEfectiva();
+
+        $montoPeriodo = max($planMonto + $subtotal + ($unica ? 0 : $implementacion) - $descuento, 0);
 
         return [
             'plan_nombre' => $plan?->nombre,
             'plan_monto' => $planMonto,
             'subtotal_usuarios' => $subtotal,
             'descuento' => $descuento,
-            'total' => max($planMonto + $subtotal - $descuento, 0),
+            'implementacion' => $implementacion,
+            'implementacion_unica' => $unica,
+            'monto_periodo' => $montoPeriodo,
+            'total' => $montoPeriodo + ($unica ? $implementacion : 0),
             'cantidad_total' => $cantidadTotal,
             'minimo_usuarios' => $minimo,
             'faltan' => max($minimo - $cantidadTotal, 0),
         ];
+    }
+
+    /**
+     * La implementación ya no se puede cambiar cuando la licencia tuvo su
+     * primer pago (venta Vigente o activación): ya se cobró.
+     */
+    private function implementacionBloqueada(): bool
+    {
+        return $this->licencia_id !== null
+            && ModelsLicencias::whereKey($this->licencia_id)->first()?->pagos()->exists();
+    }
+
+    /**
+     * Quién puede tocar la implementación: quien ve precios, y mientras no
+     * se haya cobrado.
+     */
+    private function puedeEditarImplementacion(): bool
+    {
+        return Gate::allows('beta.licenses.precios.ver') && ! $this->implementacionBloqueada();
+    }
+
+    /**
+     * La implementación que realmente cuenta: [monto, es de cobro único].
+     * Si no se puede editar, se usa la que la licencia ya tiene guardada
+     * (al crear sin permiso: sin implementación).
+     *
+     * @return array{0: float, 1: bool}
+     */
+    private function implementacionEfectiva(): array
+    {
+        if ($this->puedeEditarImplementacion()) {
+            return $this->implementacion
+                ? [max((float) $this->implementacion_monto, 0), $this->implementacion_unica]
+                : [0.0, true];
+        }
+
+        $licencia = $this->licencia_id ? ModelsLicencias::find($this->licencia_id) : null;
+
+        return $licencia
+            ? [(float) $licencia->implementacion, (bool) $licencia->implementacion_unica]
+            : [0.0, true];
+    }
+
+    /**
+     * Empresas a las que se les puede vender una licencia: las que están en
+     * demo (trial_ends_at) o sin licencia (con_licencia = 0). Al editar se
+     * incluye también la empresa de la licencia, aunque ya la tenga.
+     *
+     * Formato de <x-select-buscador>: value, label y badge opcional.
+     *
+     * @return array<int, array{value:int, label:string, badge:?string, color:?string}>
+     */
+    private function opcionesEmpresas(): array
+    {
+        $actual = $this->licencia_id
+            ? ModelsLicencias::whereKey($this->licencia_id)->value('empresa_id')
+            : null;
+
+        return Empresa::query()
+            ->where(fn($q) => $q->whereNotNull('trial_ends_at')
+                ->orWhere('con_licencia', '0')
+                ->orWhereNull('con_licencia')
+                ->when($actual, fn($q) => $q->orWhere('id', $actual)))
+            ->orderByRaw('trial_ends_at IS NULL') // demos primero
+            ->orderBy('razon_social')
+            ->get(['id', 'razon_social', 'con_licencia', 'trial_ends_at'])
+            ->map(function (Empresa $empresa) {
+                [$badge, $color] = match (true) {
+                    $empresa->trial_ends_at !== null => ['Demo', 'blue'],
+                    $empresa->con_licencia !== '1' => ['Sin licencia', 'amber'],
+                    default => [null, null], // la empresa de la licencia que se edita
+                };
+
+                return [
+                    'value' => $empresa->id,
+                    'label' => (string) $empresa->razon_social,
+                    'badge' => $badge,
+                    'color' => $color,
+                ];
+            })
+            ->all();
+    }
+
+    /** ¿Se le puede vender una licencia nueva a esta empresa? (demo o sin licencia) */
+    private function empresaDisponible(int $empresaId): bool
+    {
+        return Empresa::whereKey($empresaId)
+            ->where(fn($q) => $q->whereNotNull('trial_ends_at')
+                ->orWhere('con_licencia', '0')
+                ->orWhereNull('con_licencia'))
+            ->exists();
     }
 
     /**
@@ -642,6 +796,13 @@ class Licencias extends Component
         // En edición manda la empresa de la licencia, no lo que diga el formulario.
         $empresaId = $licenciaActual?->empresa_id ?? $this->empresa_id;
 
+        // Al crear, solo empresas en demo o sin licencia (lo mismo que lista el select).
+        if (! $licenciaActual && ! $this->empresaDisponible((int) $empresaId)) {
+            $this->addError('empresa_id', 'Esta empresa ya tiene licencia: elige una empresa en demo o sin licencia.');
+
+            return;
+        }
+
         $otraActiva = ModelsLicencias::where('empresa_id', $empresaId)
             ->whereIn('estado', ['V', 'X', 'P'])
             ->when($licenciaActual, fn($q) => $q->where('id', '!=', $licenciaActual->id))
@@ -661,7 +822,11 @@ class Licencias extends Component
                 'fecha_vencimiento' => $this->end_date,
                 'periodicidad' => $this->periodicidad,
                 'descuento' => $calculo['descuento'],
-                'monto' => $calculo['total'],
+                'implementacion' => $calculo['implementacion'],
+                'implementacion_unica' => $calculo['implementacion_unica'],
+                // Monto de cada período (lo que cobran las renovaciones). El primer
+                // pago suma además la implementación de cobro único (registrarPagoInicial).
+                'monto' => $calculo['monto_periodo'],
             ];
 
             // Sin permiso para ver observaciones, tampoco se escriben ni se pisan.
@@ -796,6 +961,8 @@ class Licencias extends Component
             $licencia->pagos()->create([
                 'fecha_pago' => now(),
                 'monto' => $licencia->monto,
+                // licencias.monto ya incluye la implementación cuando NO es de cobro único.
+                'implementacion' => $licencia->implementacion_unica ? 0 : (float) $licencia->implementacion,
                 'fecha_vencimiento_anterior' => $inicio->toDateString(),
                 'fecha_vencimiento_nueva' => $fin->toDateString(),
                 'registrado_por' => Auth::id(),
@@ -814,6 +981,9 @@ class Licencias extends Component
                 'empresa' => $licencia->empresa?->nombre_comercial ?? '—',
                 'tipo' => 'Renovación',
                 'monto' => (float) $licencia->monto,
+                // En una renovación solo se cobra la implementación si NO es de cobro único.
+                'implementacion' => $licencia->implementacion_unica ? 0.0 : (float) $licencia->implementacion,
+                'implementacion_unica' => (bool) $licencia->implementacion_unica,
                 'fecha_inicio' => $inicio->format('d/m/Y'),
                 'fecha_fin' => $fin?->format('d/m/Y') ?? '—',
             ];
@@ -826,35 +996,13 @@ class Licencias extends Component
 
     private function motivoNoRenovable(ModelsLicencias $licencia): ?string
     {
-        if (! in_array($licencia->estado, ['V', 'X'], true)) {
-            return "La licencia {$licencia->codigo_licencia} no está vigente. Si ya venció, crea una licencia nueva.";
-        }
-
-        if ($licencia->fecha_vencimiento->lt(today())) {
-            return "La licencia {$licencia->codigo_licencia} ya venció el {$licencia->fecha_vencimiento->format('d/m/Y')}. Crea una licencia nueva.";
-        }
-
-        return null;
+        return $licencia->motivoNoRenovable();
     }
 
-    /**
-     * [inicio, fin] del nuevo período. El nuevo inicio es el vencimiento
-     * actual. El fin es un mes o un año después (sin pasarse de fin de mes:
-     * 31/01 + 1 mes = 28/02), o la fecha elegida si es personalizada.
-     *
-     * @return array{0: Carbon, 1: ?Carbon}
-     */
+    /** @return array{0: Carbon, 1: ?Carbon} */
     private function periodoRenovacion(ModelsLicencias $licencia): array
     {
-        $inicio = $licencia->fecha_vencimiento->copy();
-
-        $fin = match ($licencia->periodicidad) {
-            'M' => $inicio->copy()->addMonthNoOverflow(),
-            'A' => $inicio->copy()->addYearNoOverflow(),
-            default => $this->renovar_hasta !== '' ? Carbon::parse($this->renovar_hasta) : null,
-        };
-
-        return [$inicio, $fin];
+        return $licencia->periodoRenovacion($this->renovar_hasta);
     }
 
     private function cerrarRenovacion(): void
@@ -1116,7 +1264,7 @@ class Licencias extends Component
 
         return view('livewire.licencias.licencias', [
             'exigeUsuarios' => in_array($estadoRelevante, ['V', 'X'], true),
-            'empresas' => Empresa::orderBy('razon_social')->get(),
+            'opcionesEmpresas' => $this->opcionesEmpresas(),
             'planes' => Plan::primarios()->orderBy('monto')->get(),
             'tipos' => $tipos,
             'calculo' => $this->calcular($tipos),
@@ -1127,6 +1275,7 @@ class Licencias extends Component
             'verMonto' => $verMonto,
             'verDescuento' => $verDescuento,
             'aplicarDescuento' => $this->puedeAplicarDescuento(),
+            'implementacionBloqueada' => $this->implementacionBloqueada(),
             'verObservaciones' => Gate::allows('beta.licenses.observaciones.ver'),
             'verResumen' => $verPrecios || $verMonto || $verDescuento,
         ]);

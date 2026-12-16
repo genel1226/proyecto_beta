@@ -128,7 +128,10 @@ return [
     */
 
     'migrations' => [
-        'table' => 'migrations',
+        // Conviviendo con el CMMS (cmms_test) este sistema usa su PROPIA tabla de
+        // migraciones (DB_MIGRATIONS_TABLE=beta_migrations en el .env): la tabla
+        // "migrations" es la del CMMS y no se debe tocar.
+        'table' => env('DB_MIGRATIONS_TABLE', 'migrations'),
         'update_date_on_publish' => true,
     ],
 

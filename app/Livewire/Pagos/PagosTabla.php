@@ -6,6 +6,8 @@ use App\Models\Licencias\LicenciaPago;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\On;
+use PowerComponents\LivewirePowerGrid\Button;
 use PowerComponents\LivewirePowerGrid\Column;
 use PowerComponents\LivewirePowerGrid\Facades\Filter;
 use PowerComponents\LivewirePowerGrid\Facades\PowerGrid;
@@ -33,12 +35,23 @@ final class PagosTabla extends PowerGridComponent
         ];
     }
 
+    /** Escucha el aviso del componente Pagos al registrar, corregir o anular. */
+    #[On('pago-guardado')]
+    public function refrescar(): void
+    {
+        //
+    }
+
     public function datasource(): Builder
     {
         Gate::authorize('beta.pagos.index');
 
         // with(): evita N+1 (licencia -> empresa, licencia -> plan, quien registró).
-        return LicenciaPago::query()->with(['licencia.empresa', 'licencia.plan', 'registradoPor']);
+        // es_ultimo: si es el pago más reciente de su licencia (solo ese se puede anular).
+        return LicenciaPago::query()
+            ->select('licencia_pagos.*')
+            ->selectRaw('licencia_pagos.id = (SELECT MAX(lp2.id) FROM licencia_pagos lp2 WHERE lp2.licencia_id = licencia_pagos.licencia_id) AS es_ultimo')
+            ->with(['licencia.empresa', 'licencia.plan', 'registradoPor']);
     }
 
     public function relationSearch(): array
@@ -58,6 +71,7 @@ final class PagosTabla extends PowerGridComponent
             ->add('plan_nombre', fn (LicenciaPago $p) => e($p->licencia?->plan?->nombre ?? '—'))
 
             ->add('monto')
+            ->add('implementacion_formatted', fn (LicenciaPago $p) => (float) $p->implementacion > 0 ? number_format((float) $p->implementacion, 2) : '—')
 
             // Sin fecha_vencimiento_anterior = fue el pago de la venta
             // inicial (o activación); con ella, fue una renovación.
@@ -99,7 +113,10 @@ final class PagosTabla extends PowerGridComponent
             // El monto es un dato delicado: solo lo ve quien tiene el permiso de montos de reportes
             // (un rol con beta.pagos.index pero sin beta.reportes.montos ve los pagos pero no cuánto fueron).
             ...(Gate::allows('beta.reportes.montos')
-                ? [Column::make('Monto', 'monto')->sortable()]
+                ? [
+                    Column::make('Monto', 'monto')->sortable(),
+                    Column::make('Implementación', 'implementacion_formatted', 'implementacion')->sortable(),
+                ]
                 : []),
 
             Column::make('Vence ahora', 'fecha_vencimiento_nueva_formatted', 'fecha_vencimiento_nueva')
@@ -107,7 +124,37 @@ final class PagosTabla extends PowerGridComponent
 
             Column::make('Registrado por', 'registrado_por_nombre')
                 ->sortable(),
+
+            ...(Gate::any(['beta.pagos.edit', 'beta.pagos.eliminar'])
+                ? [Column::action('Acciones')]
+                : []),
         ];
+    }
+
+    public function actions(LicenciaPago $row): array
+    {
+        $botones = [];
+
+        if (Gate::allows('beta.pagos.edit')) {
+            $botones[] = Button::add('edit')
+                ->slot(Blade::render('<flux:icon.pencil-square class="size-4" />'))
+                ->id()
+                ->class('btn-accion btn-ambar')
+                ->tooltip('Corregir fecha')
+                ->dispatch('editar-pago', ['id' => $row->id]);
+        }
+
+        // Solo la última renovación de cada licencia (la venta / activación no se anula aquí).
+        if (Gate::allows('beta.pagos.eliminar') && $row->fecha_vencimiento_anterior !== null && (bool) $row->es_ultimo) {
+            $botones[] = Button::add('eliminar')
+                ->slot(Blade::render('<flux:icon.trash class="size-4" />'))
+                ->id()
+                ->class('btn-accion btn-rojo')
+                ->tooltip('Anular renovación')
+                ->dispatch('confirmar-eliminar-pago', ['id' => $row->id]);
+        }
+
+        return $botones;
     }
 
     public function filters(): array

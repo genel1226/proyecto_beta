@@ -33,16 +33,15 @@
                     wire:model.live="monto" wire:blur="validarCampo('monto')" placeholder="0.00"
                     description="Se suma a lo que cuestan los usuarios." />
 
-                <flux:select label="Periodo base *" wire:model.live="lapso">
-                    <flux:select.option value="M">Mensual</flux:select.option>
-                    <flux:select.option value="A">Anual</flux:select.option>
-                </flux:select>
+                <x-select-buscador wire:model.live="lapso" label="Periodo base *" :buscar="false"
+                    :opciones="[['value' => 'M', 'label' => 'Mensual'], ['value' => 'A', 'label' => 'Anual']]" />
 
-                <flux:select label="Tipo *" wire:model.live="tipo">
-                    <flux:select.option value="1">Primario (se ofrece al vender)</flux:select.option>
-                    <flux:select.option value="2">Personal</flux:select.option>
-                    <flux:select.option value="3">Otro (no se ofrece al vender)</flux:select.option>
-                </flux:select>
+                <x-select-buscador wire:model.live="tipo" label="Tipo *" :buscar="false"
+                    :opciones="[
+                        ['value' => '1', 'label' => 'Primario (se ofrece al vender)'],
+                        ['value' => '2', 'label' => 'Personal'],
+                        ['value' => '3', 'label' => 'Otro (no se ofrece al vender)'],
+                    ]" />
 
                 <div class="sm:col-span-2">
                     <flux:input label="Mínimo de usuarios" type="number" min="1" step="1"

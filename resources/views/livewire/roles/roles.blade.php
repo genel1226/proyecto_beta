@@ -39,11 +39,9 @@
 
     {{-- ===== Selector de rol ===== --}}
     <div class="tarjeta mb-6 space-y-3">
-        <flux:select wire:model.live="rol_id" label="Rol a gestionar">
-            @foreach ($roles as $r)
-                <flux:select.option value="{{ $r->id }}">{{ $r->name }}</flux:select.option>
-            @endforeach
-        </flux:select>
+        <x-select-buscador wire:model.live="rol_id" label="Rol a gestionar" placeholder="Selecciona un rol..."
+            buscar-placeholder="Buscar rol..."
+            :opciones="$roles->map(fn($r) => ['value' => $r->id, 'label' => $r->name])->all()" />
 
         @if ($rolActual)
             <div class="flex flex-wrap items-center justify-between gap-3">
